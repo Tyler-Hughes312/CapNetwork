@@ -30,6 +30,16 @@ public class JobListing {
         this.postDate = postDate;
         this.isActive = isActive;
     }
+    
+    // Constructor for search results
+    public JobListing(String title, String applicationUrl, String description) {
+        this.title = title;
+        this.applicationUrl = applicationUrl;
+        this.description = description;
+        this.source = "Google Search";
+        this.isActive = true;
+        this.postDate = new Date(); // Current date
+    }
 
     // Getters
     public String getTitle() { return title; }

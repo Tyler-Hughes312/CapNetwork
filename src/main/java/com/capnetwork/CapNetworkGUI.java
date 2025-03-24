@@ -27,6 +27,10 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.ArrayList;
+import com.capnetwork.firms.QATab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.SplitPane;
 
 public class CapNetworkGUI extends Application {
     private final TaskManager taskManager = new TaskManager();
@@ -92,57 +96,47 @@ public class CapNetworkGUI extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("CapNetwork - Professional Networking Assistant");
-
-        // Create the main layout
-        BorderPane mainLayout = new BorderPane();
-        mainLayout.setPadding(new Insets(10));
-
-        // Add background with stock market graph
-        Image backgroundImage = new Image(getClass().getResourceAsStream("/images/market-graph.png"));
-        BackgroundImage background = new BackgroundImage(
-            backgroundImage,
-            BackgroundRepeat.NO_REPEAT,
-            BackgroundRepeat.NO_REPEAT,
-            BackgroundPosition.CENTER,
-            new BackgroundSize(100, 100, true, true, true, true)
-        );
-        mainLayout.setBackground(new Background(background));
-
-        // Add semi-transparent overlay to improve readability
-        Region overlay = new Region();
-        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.7);");
-        mainLayout.getChildren().add(overlay);
-
-        // Create the main content area
-        BorderPane contentPane = new BorderPane();
+        // Create tab pane
+        TabPane tabPane = new TabPane();
         
-        // Create the left sidebar with task and firm management
+        // Create job search tab
+        Tab jobSearchTab = new Tab("Job Search");
+        jobSearchTab.setClosable(false);
+        
+        // Create split pane for job search tab
+        SplitPane jobSearchSplitPane = new SplitPane();
+        
+        // Create sidebar
         VBox sidebar = createCombinedSidebar();
-        sidebar.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.8), 10, 0, 0, 0);");
-        contentPane.setLeft(sidebar);
-
-        // Create the main content area for tasks and firm details
+        
+        // Create task list container
         taskList = new VBox(10);
         taskList.setPadding(new Insets(10));
-        taskList.setStyle("-fx-background-color: rgba(26, 26, 26, 0.9);");
-        ScrollPane contentScrollPane = new ScrollPane(taskList);
-        contentScrollPane.setFitToWidth(true);
-        contentScrollPane.setStyle("-fx-background: transparent;");
-        contentPane.setCenter(contentScrollPane);
-
-        mainLayout.setCenter(contentPane);
-
-        // Create the scene and show the stage
-        Scene scene = new Scene(mainLayout, 1200, 800);
-        scene.setFill(Color.rgb(26, 26, 26));
-        scene.getStylesheets().add("data:text/css;base64," + java.util.Base64.getEncoder().encodeToString(DARK_THEME_STYLES.getBytes()));
+        ScrollPane taskScrollPane = new ScrollPane(taskList);
+        taskScrollPane.setFitToWidth(true);
+        taskScrollPane.setStyle("-fx-background: #1a1a1a;");
         
+        // Add sidebar and task list to split pane
+        jobSearchSplitPane.getItems().addAll(sidebar, taskScrollPane);
+        jobSearchSplitPane.setDividerPositions(0.3);
+        
+        // Set the content of the job search tab
+        jobSearchTab.setContent(jobSearchSplitPane);
+        
+        // Create Q&A tab
+        QATab qaTab = new QATab();
+        qaTab.setClosable(false);
+        
+        // Add tabs to pane
+        tabPane.getTabs().addAll(jobSearchTab, qaTab);
+        
+        // Create scene
+        Scene scene = new Scene(tabPane, 1000, 800);
+        
+        // Set up stage
+        primaryStage.setTitle("CapNetwork");
         primaryStage.setScene(scene);
         primaryStage.show();
-
-        // Initial refresh of task list
-        refreshTaskList();
     }
 
     private VBox createCombinedSidebar() {

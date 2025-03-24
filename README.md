@@ -1,77 +1,48 @@
-# CapNetwork - Professional Networking Assistant
+# CapNetwork
 
-CapNetwork is a JavaFX application designed to help students and professionals manage their job applications, interviews, and networking tasks in the investment banking and consulting industries.
+A Java application for career networking and job search assistance with AI-powered features.
 
-## Features
+## Setup
 
-### Task Management
-- Create and manage different types of tasks:
-  - Basic tasks
-  - Email tasks (with recipient, subject, and content)
-  - Application tasks (with company, position, and application URL)
-  - Interview tasks (with company, interviewer, and interview details)
-  - Banking-specific tasks
-  - Consulting-specific tasks
-
-### Firm Management
-- Maintain a list of investment banks and consulting firms
-- View firm details including:
-  - Divisions/Practice Areas
-  - Product Groups/Industries
-  - Coverage Groups
-  - Interview Formats
-- Search for job opportunities at selected firms
-- Direct links to LinkedIn job searches and company career pages
-
-### Career Area Specific Features
-- Toggle between Investment Banking and Consulting modes
-- Customized task types and firm information based on career area
-- Specialized interview preparation features for each industry
-
-## Getting Started
-
-### Prerequisites
-- Java 17 or higher
-- Maven 3.6 or higher
-
-### Installation
-1. Clone the repository:
+1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/CapNetwork.git
+git clone https://github.com/tylerhughes/CapNetwork.git
 cd CapNetwork
 ```
 
-2. Build the project:
+2. Set up API keys
+   - Copy `OpenRouterAPI.example.txt` to `OpenRouterAPI.txt`
+   - Copy `GoogleSearchAPI.example.txt` to `GoogleSearchAPI.txt`
+   - Replace the placeholder values with your actual API keys
+
+```bash
+cp OpenRouterAPI.example.txt OpenRouterAPI.txt
+cp GoogleSearchAPI.example.txt GoogleSearchAPI.txt
+```
+
+3. Edit the API key files:
+   - In `OpenRouterAPI.txt`, replace `your_openrouter_api_key_here` with your OpenRouter API key
+   - In `GoogleSearchAPI.txt`, replace both placeholder values with your Google Search API credentials
+
+4. Build and run
 ```bash
 mvn clean install
+mvn exec:java -Dexec.mainClass="com.capnetwork.CapNetworkGUI"
 ```
 
-3. Run the application:
-```bash
-mvn javafx:run
-```
+## Features
 
-## Usage
+- AI-powered Q&A assistant for career advice
+- Resume analysis and parsing
+- Job search integration with Google Search API
+- Modern JavaFX user interface
 
-### Managing Tasks
-1. Select your career area (Investment Banking or Consulting)
-2. Click the appropriate "Add Task" button
-3. Fill in the task details
-4. Tasks will appear in the main content area
+## Development
 
-### Managing Firms
-1. Use the search field to find firms
-2. Click "Add Selected Firm" to add firms to your list
-3. Select a firm to view details
-4. Click "Search Selected Firm" to find job opportunities
+- Built with Java and JavaFX
+- Uses Maven for dependency management
+- Integrates with OpenRouter AI and Google Search APIs
 
-### Job Applications
-1. Browse job listings for selected firms
-2. Click "Add to Tasks" to create an application task
-3. Track application status and deadlines
+## Security Note
 
-## Contributing
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## License
-This project is licensed under the MIT License - see the LICENSE file for details. 
+The `.gitignore` file is configured to exclude all API key files and personal information. Never commit your actual API keys or sensitive data to the repository. 

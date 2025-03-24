@@ -1,31 +1,35 @@
-# Sensitive information
+# API Keys and sensitive information
+*API.txt
+OpenRouterAPI.txt
 GoogleSearchAPI.txt
-*.key
-*.secret
-credentials.json
-*.properties
 
-# Build output
+# Personal data
+*.pdf
+/resumes/
+
+# Build files
 target/
-build/
-out/
-bin/
+*.class
 
 # IDE files
 .idea/
 *.iml
 .vscode/
 .settings/
-.classpath
 .project
+.classpath
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
 
 # Logs
 *.log
-logs/
-
-# OS-specific files
-.DS_Store
-Thumbs.db
 
 # Maven
 .mvn/
