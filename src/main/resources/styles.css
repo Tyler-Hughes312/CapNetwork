@@ -1,0 +1,215 @@
+.root {
+    -fx-font-family: "System";
+    -fx-font-size: 14px;
+    -fx-base: #1e1e1e;
+    -fx-background: #1e1e1e;
+    -fx-control-inner-background: rgba(30, 30, 30, 0.4);
+    -fx-text-fill: #e0e0e0;
+}
+
+/* Add a dark overlay container that holds the background image */
+.background-container {
+    -fx-background-color: black;
+    -fx-opacity: 0.85;
+}
+
+.background-image {
+    -fx-background-image: url("images/finance-background.png");
+    -fx-background-size: cover;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-opacity: 0.15;
+}
+
+.tab-pane {
+    -fx-background-color: transparent;
+}
+
+.tab-pane > .tab-header-area {
+    -fx-background-color: rgba(20, 20, 20, 0.6);
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: rgba(30, 30, 30, 0.4);
+    -fx-padding: 8px 16px;
+    -fx-text-fill: #e0e0e0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: rgba(40, 40, 40, 0.6);
+    -fx-text-fill: #ffffff;
+}
+
+.button {
+    -fx-background-color: rgba(25, 118, 210, 0.8);
+    -fx-text-fill: white;
+    -fx-padding: 8px 16px;
+    -fx-background-radius: 4px;
+}
+
+.button:hover {
+    -fx-background-color: rgba(33, 150, 243, 0.9);
+}
+
+.text-field {
+    -fx-padding: 8px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-background-color: rgba(20, 20, 20, 0.4);
+    -fx-text-fill: #e0e0e0;
+    -fx-prompt-text-fill: #a0a0a0;
+}
+
+.combo-box {
+    -fx-padding: 8px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-background-color: rgba(20, 20, 20, 0.4);
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: #e0e0e0;
+    -fx-background-color: transparent;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: rgba(20, 20, 20, 0.95);
+}
+
+.list-view {
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-background-color: transparent;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e0e0e0;
+}
+
+.list-cell:filled:selected, .list-cell:filled:selected:hover {
+    -fx-background-color: rgba(25, 118, 210, 0.5);
+    -fx-text-fill: white;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: rgba(30, 30, 30, 0.4);
+}
+
+.scroll-pane {
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Calendar styling */
+.calendar-grid {
+    -fx-background-color: transparent;
+}
+
+.calendar-cell {
+    -fx-background-color: rgba(20, 20, 20, 0.3);
+    -fx-border-color: rgba(40, 40, 40, 0.3);
+    -fx-text-fill: #e0e0e0;
+}
+
+.calendar-cell:hover {
+    -fx-background-color: rgba(30, 30, 30, 0.4);
+}
+
+.calendar-cell:selected {
+    -fx-background-color: rgba(25, 118, 210, 0.5);
+}
+
+/* Content panes */
+.content-pane {
+    -fx-background-color: rgba(20, 20, 20, 0.3);
+    -fx-background-radius: 8px;
+    -fx-padding: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 10, 0, 0, 4);
+}
+
+/* Task cards */
+.task-card {
+    -fx-background-color: rgba(25, 25, 25, 0.4);
+    -fx-background-radius: 6px;
+    -fx-padding: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 8, 0, 0, 2);
+}
+
+.task-card:hover {
+    -fx-background-color: rgba(30, 30, 30, 0.5);
+}
+
+/* Tab content area */
+.tab-pane > .tab-content-area {
+    -fx-padding: 16px;
+    -fx-background-color: transparent;
+}
+
+/* Scrollbar styling */
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical .thumb,
+.scroll-bar:horizontal .thumb {
+    -fx-background-color: rgba(60, 60, 60, 0.6);
+    -fx-background-radius: 4px;
+}
+
+.scroll-bar:vertical .track,
+.scroll-bar:horizontal .track {
+    -fx-background-color: transparent;
+}
+
+/* Table styling */
+.table-view {
+    -fx-background-color: transparent;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: rgba(20, 20, 20, 0.6);
+}
+
+.table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e0e0e0;
+}
+
+.table-row-cell {
+    -fx-background-color: rgba(20, 20, 20, 0.3);
+    -fx-text-fill: #e0e0e0;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: rgba(25, 25, 25, 0.3);
+}
+
+.table-row-cell:selected {
+    -fx-background-color: rgba(25, 118, 210, 0.5);
+}
+
+/* Ensure all text has proper contrast */
+.label, .text, .text-field, .text-area, .combo-box, .list-view, .table-view {
+    -fx-text-fill: #e0e0e0;
+}
+
+/* Make sure dialog text is visible */
+.dialog-pane .label, .dialog-pane .text {
+    -fx-text-fill: #e0e0e0;
+}
+
+/* Ensure tab text is visible */
+.tab-pane .tab-label {
+    -fx-text-fill: #e0e0e0;
+}
+
+/* Make sure button text is visible */
+.button {
+    -fx-text-fill: #e0e0e0;
+} 
