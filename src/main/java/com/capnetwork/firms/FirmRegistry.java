@@ -79,4 +79,22 @@ public class FirmRegistry {
         }
         return new ArrayList<>();
     }
+
+    public void saveBank(Bank bank) {
+        if (bank != null) {
+            firms.put(bank.getName(), bank);
+            if (!banks.contains(bank)) {
+                banks.add(bank);
+            }
+        }
+    }
+
+    public void saveConsultingFirm(ConsultingFirm firm) {
+        if (firm != null) {
+            firms.put(firm.getName(), firm);
+            if (!consultingFirms.contains(firm)) {
+                consultingFirms.add(firm);
+            }
+        }
+    }
 } 

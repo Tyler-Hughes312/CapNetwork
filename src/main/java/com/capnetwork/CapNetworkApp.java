@@ -1,15 +1,16 @@
 package com.capnetwork;
 
 import com.capnetwork.tasks.Task;
-import com.capnetwork.tasks.Task.TaskPriority;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import com.capnetwork.tasks.EmailTask.EmailCategory;
+import com.capnetwork.ui.TaskManager;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class CapNetworkApp {
     private static final Scanner scanner = new Scanner(System.in);
-    private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-    private static final TaskManager taskManager = new TaskManager();
+    private static final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final TaskManager taskManager = TaskManager.getInstance();
 
     public static void main(String[] args) {
         System.out.println("Welcome to CapNetwork - Your Professional Networking Assistant!");
@@ -100,47 +101,47 @@ public class CapNetworkApp {
 
     private static void createEmailTask() {
         System.out.println("\n=== Create Email Task ===");
-        String title = getStringInput("Enter task title: ");
-        String description = getStringInput("Enter task description: ");
-        Date dueDate = getDateInput("Enter due date (yyyy-MM-dd): ");
         String recipient = getStringInput("Enter recipient email: ");
         String subject = getStringInput("Enter email subject: ");
         String content = getStringInput("Enter email content: ");
-        TaskPriority priority = getPriorityInput();
+        LocalDate dueDate = getDateInput("Enter due date (yyyy-MM-dd): ");
+        Task.Priority priority = getPriorityInput();
 
-        taskManager.addEmailTask(title, description, dueDate, recipient, subject, content, priority);
+        taskManager.addEmailTask(recipient, subject, content, dueDate, priority, EmailCategory.OTHER);
         System.out.println("Email task created successfully!");
     }
 
     private static void createApplicationTask() {
         System.out.println("\n=== Create Application Task ===");
-        String title = getStringInput("Enter task title: ");
-        String description = getStringInput("Enter task description: ");
-        Date dueDate = getDateInput("Enter due date (yyyy-MM-dd): ");
         String company = getStringInput("Enter company name: ");
         String position = getStringInput("Enter position: ");
         String location = getStringInput("Enter location: ");
         String url = getStringInput("Enter application URL: ");
-        TaskPriority priority = getPriorityInput();
+        String notes = getStringInput("Enter notes: ");
+        LocalDate dueDate = getDateInput("Enter due date (yyyy-MM-dd): ");
+        Task.Priority priority = getPriorityInput();
 
-        taskManager.addApplicationTask(title, description, dueDate, company, position, location, url, priority);
+        taskManager.addApplicationTask(company, position, location, url, notes, dueDate, priority);
         System.out.println("Application task created successfully!");
     }
 
     private static void createInterviewTask() {
         System.out.println("\n=== Create Interview Task ===");
-        String title = getStringInput("Enter task title: ");
-        String description = getStringInput("Enter task description: ");
-        Date dueDate = getDateInput("Enter due date (yyyy-MM-dd): ");
         String company = getStringInput("Enter company name: ");
         String position = getStringInput("Enter position: ");
         String location = getStringInput("Enter interview location or meeting link: ");
         String type = getStringInput("Enter interview type (Phone/Technical/Onsite): ");
-        String interviewer = getStringInput("Enter interviewer name: ");
-        String dressCode = getStringInput("Enter dress code: ");
-        TaskPriority priority = getPriorityInput();
+        List<String> interviewers = new ArrayList<>();
+        while (true) {
+            String interviewer = getStringInput("Enter interviewer name (or press Enter to finish): ");
+            if (interviewer.isEmpty()) break;
+            interviewers.add(interviewer);
+        }
+        String notes = getStringInput("Enter notes: ");
+        LocalDate dueDate = getDateInput("Enter due date (yyyy-MM-dd): ");
+        Task.Priority priority = getPriorityInput();
 
-        taskManager.addInterviewTask(title, description, dueDate, company, position, location, type, interviewer, dressCode, priority);
+        taskManager.addInterviewTask(company, position, location, type, interviewers, notes, dueDate, priority);
         System.out.println("Interview task created successfully!");
     }
 
@@ -185,14 +186,12 @@ public class CapNetworkApp {
     private static void displayTasks(List<Task> tasks) {
         for (Task task : tasks) {
             System.out.println("\nID: " + task.getId());
-            System.out.println("Type: " + task.getTaskType());
+            System.out.println("Type: " + task.getClass().getSimpleName());
             System.out.println("Title: " + task.getTitle());
             System.out.println("Description: " + task.getDescription());
-            System.out.println("Due Date: " + dateFormat.format(task.getDueDate()));
-            System.out.println("Status: " + task.getStatus());
+            System.out.println("Due Date: " + task.getDueDate().format(dateFormatter));
+            System.out.println("Status: " + (task.isCompleted() ? "Completed" : "Pending"));
             System.out.println("Priority: " + task.getPriority());
-            System.out.println("Created: " + dateFormat.format(task.getCreatedAt()));
-            System.out.println("Last Updated: " + dateFormat.format(task.getUpdatedAt()));
             System.out.println("----------------------------------------");
         }
     }
@@ -213,32 +212,32 @@ public class CapNetworkApp {
         }
     }
 
-    private static Date getDateInput(String prompt) {
+    private static LocalDate getDateInput(String prompt) {
         while (true) {
             try {
                 System.out.print(prompt);
-                return dateFormat.parse(scanner.nextLine().trim());
-            } catch (ParseException e) {
-                System.out.println("Please enter a valid date in the format yyyy-MM-dd.");
+                return LocalDate.parse(scanner.nextLine().trim(), dateFormatter);
+            } catch (Exception e) {
+                System.out.println("Please enter a valid date in yyyy-MM-dd format.");
             }
         }
     }
 
-    private static TaskPriority getPriorityInput() {
-        System.out.println("Select priority:");
-        System.out.println("1. Low");
-        System.out.println("2. Medium");
-        System.out.println("3. High");
-        
+    private static Task.Priority getPriorityInput() {
         while (true) {
-            int choice = getIntInput("Enter your choice (1-3): ");
+            System.out.println("Select priority:");
+            System.out.println("1. Low");
+            System.out.println("2. Medium");
+            System.out.println("3. High");
+            
+            int choice = getIntInput("Enter your choice: ");
             return switch (choice) {
-                case 1 -> TaskPriority.LOW;
-                case 2 -> TaskPriority.MEDIUM;
-                case 3 -> TaskPriority.HIGH;
+                case 1 -> Task.Priority.LOW;
+                case 2 -> Task.Priority.MEDIUM;
+                case 3 -> Task.Priority.HIGH;
                 default -> {
-                    System.out.println("Invalid choice. Please try again.");
-                    yield getPriorityInput();
+                    System.out.println("Invalid choice. Using MEDIUM priority.");
+                    yield Task.Priority.MEDIUM;
                 }
             };
         }

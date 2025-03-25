@@ -1,11 +1,12 @@
 package com.capnetwork.tasks.banking;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-public class DealTask extends Task {
+public class DealTask extends AbstractTask {
     private String dealType; // e.g., "M&A", "IPO", "Debt Offering"
     private String clientName;
     private String industry;
@@ -13,9 +14,9 @@ public class DealTask extends Task {
     private List<String> keyStakeholders;
     private List<String> deliverables;
 
-    public DealTask(String title, String description, Date dueDate,
+    public DealTask(String title, String description, LocalDate dueDate,
                    String dealType, String clientName, String industry,
-                   double dealSize, TaskPriority priority) {
+                   double dealSize, Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.dealType = dealType;
         this.clientName = clientName;

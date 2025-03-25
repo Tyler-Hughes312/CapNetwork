@@ -1,11 +1,12 @@
 package com.capnetwork.tasks.consulting;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-public class ProjectTask extends Task {
+public class ProjectTask extends AbstractTask {
     private String projectName;
     private String workstream; // e.g., "Data Analysis", "Client Interviews", "Market Research"
     private String deliverableType;
@@ -14,9 +15,9 @@ public class ProjectTask extends Task {
     private int estimatedHours;
     private List<String> risks;
 
-    public ProjectTask(String title, String description, Date dueDate,
+    public ProjectTask(String title, String description, LocalDate dueDate,
                       String projectName, String workstream, String deliverableType,
-                      int estimatedHours, TaskPriority priority) {
+                      int estimatedHours, Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.projectName = projectName;
         this.workstream = workstream;

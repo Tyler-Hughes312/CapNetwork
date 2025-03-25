@@ -1,11 +1,12 @@
 package com.capnetwork.tasks.banking;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-public class BankingInterviewTask extends Task {
+public class BankingInterviewTask extends AbstractTask {
     private String company;
     private String position;
     private String division;
@@ -15,10 +16,10 @@ public class BankingInterviewTask extends Task {
     private List<String> technicalTopics; // e.g., "DCF", "LBO", "Accounting", "Market Knowledge"
     private String dresscode;
 
-    public BankingInterviewTask(String title, String description, Date dueDate,
+    public BankingInterviewTask(String title, String description, LocalDate dueDate,
                               String company, String position, String division,
                               String interviewType, String location,
-                              String dresscode, TaskPriority priority) {
+                              String dresscode, Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.company = company;
         this.position = position;

@@ -13,9 +13,20 @@ import org.json.JSONArray;
 public class OpenRouterService {
     private static final String API_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
     private String apiKey;
-    
+    private ResponseCallback responseCallback;
+
+    public interface ResponseCallback {
+        void onPartialResponse(String text);
+        void onComplete();
+        void onError(String error);
+    }
+
     public OpenRouterService() {
         loadApiKey();
+    }
+
+    public void setResponseCallback(ResponseCallback callback) {
+        this.responseCallback = callback;
     }
     
     private void loadApiKey() {
@@ -56,13 +67,14 @@ public class OpenRouterService {
         conn.setRequestProperty("X-Title", "CapNetwork");
         conn.setDoOutput(true);
         
-        // Set shorter timeout values
-        conn.setConnectTimeout(10000); // 10 seconds
+        // Set shorter timeout values for faster responses
+        conn.setConnectTimeout(5000);  // 5 seconds
         conn.setReadTimeout(30000);    // 30 seconds
 
         // Prepare the request body with optimized parameters
         JSONObject requestBody = new JSONObject();
         requestBody.put("model", "deepseek/deepseek-r1-distill-llama-8b");
+        requestBody.put("stream", true); // Enable streaming
         
         // Create messages array with the user's question
         JSONArray messages = new JSONArray();
@@ -72,12 +84,12 @@ public class OpenRouterService {
         messages.put(message);
         requestBody.put("messages", messages);
         
-        // Add parameters for faster responses
-        requestBody.put("temperature", 0.7);    // Lower temperature for more focused responses
-        requestBody.put("max_tokens", 1000);    // Increased max tokens for more complete responses
-        requestBody.put("top_p", 0.9);         // More focused sampling
-        requestBody.put("frequency_penalty", 0.0); // No frequency penalty for faster responses
-        requestBody.put("presence_penalty", 0.0);  // No presence penalty for faster responses
+        // Add parameters optimized for faster responses
+        requestBody.put("temperature", 0.7);
+        requestBody.put("max_tokens", 2000);    // Reasonable default, can still handle longer responses
+        requestBody.put("top_p", 0.9);
+        requestBody.put("frequency_penalty", 0.0);
+        requestBody.put("presence_penalty", 0.0);
 
         String requestBodyStr = requestBody.toString();
 
@@ -95,7 +107,7 @@ public class OpenRouterService {
             try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getErrorStream(), "utf-8"))) {
                 String responseLine;
                 while ((responseLine = br.readLine()) != null) {
-                    errorResponse.append(responseLine.trim());
+                    errorResponse.append(responseLine);
                 }
             }
             String errorMessage = "OpenRouter API request failed with code " + responseCode;
@@ -107,25 +119,48 @@ public class OpenRouterService {
                 errorMessage += ": Rate limit exceeded. Please wait before making more requests.";
             }
             errorMessage += " Response: " + errorResponse.toString();
+            if (responseCallback != null) {
+                responseCallback.onError(errorMessage);
+            }
             throw new IOException(errorMessage);
         }
 
-        // Get the response efficiently
-        StringBuilder response = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "utf-8"), 8192)) {
-            char[] buffer = new char[4096];
-            int bytesRead;
-            while ((bytesRead = br.read(buffer)) != -1) {
-                response.append(buffer, 0, bytesRead);
+        // Process streaming response
+        StringBuilder fullResponse = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "utf-8"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.startsWith("data: ")) {
+                    String jsonStr = line.substring(6).trim();
+                    if (jsonStr.equals("[DONE]")) {
+                        break;
+                    }
+                    try {
+                        JSONObject streamResponse = new JSONObject(jsonStr);
+                        if (streamResponse.has("choices")) {
+                            JSONObject choice = streamResponse.getJSONArray("choices").getJSONObject(0);
+                            if (choice.has("delta")) {
+                                JSONObject delta = choice.getJSONObject("delta");
+                                if (delta.has("content")) {
+                                    String content = delta.getString("content");
+                                    fullResponse.append(content);
+                                    if (responseCallback != null) {
+                                        responseCallback.onPartialResponse(content);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.err.println("Error parsing streaming response: " + e.getMessage());
+                    }
+                }
             }
         }
 
-        // Parse the response
-        JSONObject jsonResponse = new JSONObject(response.toString());
-        return jsonResponse.getJSONArray("choices")
-                          .getJSONObject(0)
-                          .getJSONObject("message")
-                          .getString("content");
+        if (responseCallback != null) {
+            responseCallback.onComplete();
+        }
+        return fullResponse.toString();
     }
     
     public void testConnection() throws IOException {

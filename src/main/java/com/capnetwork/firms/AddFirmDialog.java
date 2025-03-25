@@ -1,6 +1,6 @@
 package com.capnetwork.firms;
 
-import com.capnetwork.CareerArea;
+import com.capnetwork.ui.CareerArea;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;

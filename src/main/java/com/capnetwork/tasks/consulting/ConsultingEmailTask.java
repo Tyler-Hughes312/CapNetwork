@@ -1,9 +1,10 @@
 package com.capnetwork.tasks.consulting;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
-import java.util.Date;
+import java.time.LocalDate;
 
-public class ConsultingEmailTask extends Task {
+public class ConsultingEmailTask extends AbstractTask {
     private String recipient;
     private String subject;
     private String emailContent;
@@ -11,10 +12,10 @@ public class ConsultingEmailTask extends Task {
     private String projectReference;
     private String clientTeam;
 
-    public ConsultingEmailTask(String title, String description, Date dueDate,
+    public ConsultingEmailTask(String title, String description, LocalDate dueDate,
                              String recipient, String subject, String emailContent,
                              String practiceArea, String projectReference,
-                             String clientTeam, TaskPriority priority) {
+                             String clientTeam, Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.recipient = recipient;
         this.subject = subject;

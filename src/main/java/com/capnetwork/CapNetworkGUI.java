@@ -1,13 +1,17 @@
 package com.capnetwork;
 
 import com.capnetwork.tasks.Task;
-import com.capnetwork.tasks.Task.TaskPriority;
+import com.capnetwork.tasks.Task.Priority;
 import com.capnetwork.tasks.BasicTask;
-import com.capnetwork.tasks.banking.*;
-import com.capnetwork.tasks.consulting.*;
+import com.capnetwork.tasks.BankingTask;
+import com.capnetwork.tasks.ConsultingTask;
+import com.capnetwork.tasks.consulting.ConsultingInterviewTask;
 import com.capnetwork.tasks.EmailTask;
+import com.capnetwork.tasks.EmailTask.EmailCategory;
+import com.capnetwork.tasks.EmailSuggestionService;
 import com.capnetwork.tasks.ApplicationTask;
 import com.capnetwork.tasks.InterviewTask;
+import com.capnetwork.ui.TaskManager;
 import com.capnetwork.firms.*;
 import com.capnetwork.firms.Bank;
 import com.capnetwork.firms.ConsultingFirm;
@@ -27,20 +31,62 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.ArrayList;
-import com.capnetwork.firms.QATab;
+import java.util.Arrays;
+import com.capnetwork.ui.QATab;
+import com.capnetwork.ui.CalendarTab;
+import com.capnetwork.ui.ProfileTab;
+import com.capnetwork.ui.CareerArea;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.SplitPane;
+import javafx.scene.shape.Rectangle;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.prefs.Preferences;
+import javafx.collections.FXCollections;
 
 public class CapNetworkGUI extends Application {
-    private final TaskManager taskManager = new TaskManager();
+    private final TaskManager taskManager = TaskManager.getInstance();
     private VBox taskList;
     private CareerArea currentArea = CareerArea.INVESTMENT_BANKING; // Default to IB
     private ListView<String> firmsListView;
+    private ComboBox<String> taskFilterCombo;
+    
+    // Add new fields for calendar and profile
+    private Preferences userPrefs;
+    private GridPane calendarGrid;
+    private YearMonth currentYearMonth;
+    private Label monthYearLabel;
+    
+    // Profile fields
+    private TextField nameField;
+    private DatePicker birthDatePicker;
+    private TextField phoneField;
+    private TextField emailField;
+    private TextArea bioArea;
+    private TextField linkedinField;
+    private TextField githubField;
+    private ComboBox<String> educationLevelCombo;
+    private TextField universityField;
+    private TextField majorField;
+    private TextField gpaField;
+    private TextArea skillsArea;
+    private TextArea experienceArea;
     private static final String DARK_THEME_STYLES = """
             .root {
+                -fx-background-color: transparent;
+            }
+            .background-pane {
                 -fx-background-color: #1a1a1a;
-                -fx-text-fill: white;
+                -fx-background-radius: 10;
+            }
+            .card {
+                -fx-background-color: rgba(42, 42, 42, 0.95);
+                -fx-background-radius: 8;
+                -fx-padding: 15;
+                -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 8, 0, 0, 0);
+                -fx-border-color: #3a3a3a;
+                -fx-border-radius: 8;
             }
             .label {
                 -fx-text-fill: white;
@@ -49,11 +95,21 @@ public class CapNetworkGUI extends Application {
                 -fx-background-color: #3a3a3a;
                 -fx-text-fill: white;
                 -fx-border-color: #5a5a5a;
-                -fx-border-radius: 3;
-                -fx-background-radius: 3;
+                -fx-border-radius: 5;
+                -fx-background-radius: 5;
+                -fx-padding: 8 15;
+                -fx-cursor: hand;
             }
             .button:hover {
                 -fx-background-color: #4a4a4a;
+                -fx-effect: dropshadow(gaussian, rgba(0,153,255,0.3), 10, 0, 0, 0);
+            }
+            .button.primary {
+                -fx-background-color: #0099ff;
+                -fx-border-color: transparent;
+            }
+            .button.primary:hover {
+                -fx-background-color: #33bbff;
             }
             .radio-button {
                 -fx-text-fill: white;
@@ -66,19 +122,45 @@ public class CapNetworkGUI extends Application {
                 -fx-background-color: #0099ff;
             }
             .list-view {
-                -fx-background-color: #2a2a2a;
-                -fx-control-inner-background: #2a2a2a;
+                -fx-background-color: transparent;
+                -fx-background-radius: 5;
+                -fx-border-radius: 5;
+                -fx-border-color: #3a3a3a;
             }
-            .list-cell {
+            .list-view .list-cell {
+                -fx-background-color: transparent;
                 -fx-text-fill: white;
-                -fx-background-color: #2a2a2a;
+                -fx-padding: 8 15;
             }
-            .list-cell:selected {
-                -fx-background-color: #0099ff;
+            .list-view .list-cell:filled:selected {
+                -fx-background-color: rgba(0, 153, 255, 0.7);
+            }
+            .list-view .list-cell:filled:hover {
+                -fx-background-color: rgba(58, 58, 58, 0.7);
             }
             .scroll-pane {
-                -fx-background: #1a1a1a;
-                -fx-border-color: #3a3a3a;
+                -fx-background: transparent;
+                -fx-background-color: transparent;
+                -fx-border-color: transparent;
+            }
+            .scroll-pane > .viewport {
+                -fx-background-color: transparent;
+            }
+            .scroll-pane > .corner {
+                -fx-background-color: transparent;
+            }
+            .scroll-bar:vertical,
+            .scroll-bar:horizontal {
+                -fx-background-color: transparent;
+            }
+            .scroll-bar:vertical .track,
+            .scroll-bar:horizontal .track {
+                -fx-background-color: transparent;
+            }
+            .scroll-bar:vertical .thumb,
+            .scroll-bar:horizontal .thumb {
+                -fx-background-color: rgba(58, 58, 58, 0.7);
+                -fx-background-radius: 5;
             }
             .separator .line {
                 -fx-border-color: #3a3a3a;
@@ -92,70 +174,148 @@ public class CapNetworkGUI extends Application {
             .hyperlink:hover {
                 -fx-text-fill: #33bbff;
             }
+            .tab-pane {
+                -fx-background-color: transparent;
+            }
+            .tab-pane .tab-header-area {
+                -fx-background-color: #2a2a2a;
+            }
+            .tab-pane .tab {
+                -fx-background-color: #2a2a2a;
+                -fx-background-radius: 5 5 0 0;
+            }
+            .tab-pane .tab:selected {
+                -fx-background-color: #0099ff;
+            }
+            .tab-pane .tab-label {
+                -fx-text-fill: white;
+            }
+            .split-pane {
+                -fx-background-color: transparent;
+            }
+            .split-pane-divider {
+                -fx-background-color: #3a3a3a;
+                -fx-padding: 0 1;
+            }
+            .text-field, .text-area {
+                -fx-background-color: #2a2a2a;
+                -fx-text-fill: white;
+                -fx-border-color: #3a3a3a;
+                -fx-border-radius: 5;
+                -fx-background-radius: 5;
+            }
+            .text-field:focused, .text-area:focused {
+                -fx-border-color: #0099ff;
+            }
+            .combo-box {
+                -fx-background-color: #2a2a2a;
+                -fx-border-color: #3a3a3a;
+                -fx-border-radius: 5;
+                -fx-background-radius: 5;
+            }
+            .combo-box .list-cell {
+                -fx-text-fill: white;
+            }
+            .combo-box-popup .list-view {
+                -fx-background-color: #2a2a2a;
+                -fx-border-color: #3a3a3a;
+            }
             """;
+
+    private Stage primaryStage;
 
     @Override
     public void start(Stage primaryStage) {
+        this.primaryStage = primaryStage;
+        primaryStage.setTitle("CapNetwork");
+
+        // Create background container
+        StackPane backgroundContainer = new StackPane();
+        backgroundContainer.getStyleClass().add("background-container");
+
+        // Create background image
+        Region backgroundImage = new Region();
+        backgroundImage.getStyleClass().add("background-image");
+
         // Create tab pane
         TabPane tabPane = new TabPane();
+        tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.SELECTED_TAB);
+
+        // Create and add tabs
+        Tab tasksTab = createTasksTab();
+        Tab jobListingsTab = createJobListingsTab();
+        Tab calendarTab = new CalendarTab(TaskManager.getInstance());
+        Tab qaTab = QATab.getInstance();
+        Tab profileTab = ProfileTab.getInstance();
+
+        tabPane.getTabs().addAll(tasksTab, jobListingsTab, calendarTab, qaTab, profileTab);
+
+        // Add components to background container
+        backgroundContainer.getChildren().addAll(backgroundImage, tabPane);
+
+        // Set up the scene
+        Scene scene = new Scene(backgroundContainer);
+        scene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
         
-        // Create job search tab
-        Tab jobSearchTab = new Tab("Job Search");
-        jobSearchTab.setClosable(false);
-        
-        // Create split pane for job search tab
-        SplitPane jobSearchSplitPane = new SplitPane();
-        
-        // Create sidebar
-        VBox sidebar = createCombinedSidebar();
-        
-        // Create task list container
-        taskList = new VBox(10);
-        taskList.setPadding(new Insets(10));
-        ScrollPane taskScrollPane = new ScrollPane(taskList);
-        taskScrollPane.setFitToWidth(true);
-        taskScrollPane.setStyle("-fx-background: #1a1a1a;");
-        
-        // Add sidebar and task list to split pane
-        jobSearchSplitPane.getItems().addAll(sidebar, taskScrollPane);
-        jobSearchSplitPane.setDividerPositions(0.3);
-        
-        // Set the content of the job search tab
-        jobSearchTab.setContent(jobSearchSplitPane);
-        
-        // Create Q&A tab
-        QATab qaTab = new QATab();
-        qaTab.setClosable(false);
-        
-        // Add tabs to pane
-        tabPane.getTabs().addAll(jobSearchTab, qaTab);
-        
-        // Create scene
-        Scene scene = new Scene(tabPane, 1000, 800);
-        
-        // Set up stage
-        primaryStage.setTitle("CapNetwork");
+        // Configure the stage
         primaryStage.setScene(scene);
+        primaryStage.setMaximized(true);
         primaryStage.show();
     }
 
-    private VBox createCombinedSidebar() {
+    private VBox createJobSearchSidebar() {
+        VBox sidebar = new VBox(10);
+        sidebar.setPadding(new Insets(10));
+        sidebar.setStyle("-fx-background-color: rgba(42, 42, 42, 0.4);");
+        sidebar.getStyleClass().add("card");
+
+        // Career Area Selection
+        Label careerLabel = new Label("Career Area");
+        careerLabel.setStyle("-fx-text-fill: white;");
+
+        ToggleGroup careerGroup = new ToggleGroup();
+        RadioButton ibButton = new RadioButton("Investment Banking");
+        RadioButton consultingButton = new RadioButton("Consulting");
+        ibButton.setToggleGroup(careerGroup);
+        consultingButton.setToggleGroup(careerGroup);
+        ibButton.setSelected(true);
+
+        // Set up career area change listeners
+        ibButton.setOnAction(e -> {
+            currentArea = CareerArea.INVESTMENT_BANKING;
+            updateFirmsList();
+        });
+        consultingButton.setOnAction(e -> {
+            currentArea = CareerArea.CONSULTING;
+            updateFirmsList();
+        });
+
+        // Firms List
+        Label firmsLabel = new Label("Firms");
+        firmsLabel.setStyle("-fx-text-fill: white;");
+
+        firmsListView = new ListView<>();
+        firmsListView.setPrefHeight(400);
+        updateFirmsList();
+
+        // Add components to sidebar
+        sidebar.getChildren().addAll(
+            careerLabel,
+            ibButton,
+            consultingButton,
+            new Separator(),
+            firmsLabel,
+            firmsListView
+        );
+
+        return sidebar;
+    }
+
+    private VBox createTasksSidebar() {
         VBox sidebar = new VBox(10);
         sidebar.setPadding(new Insets(10));
         sidebar.setPrefWidth(250);
         sidebar.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.8), 10, 0, 0, 0);");
-
-        // Career Area Toggle
-        Label careerLabel = new Label("Career Area");
-        careerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14; -fx-text-fill: white;");
-        
-        ToggleGroup careerToggle = new ToggleGroup();
-        RadioButton ibButton = new RadioButton("Investment Banking");
-        RadioButton consultingButton = new RadioButton("Consulting");
-        ibButton.setToggleGroup(careerToggle);
-        consultingButton.setToggleGroup(careerToggle);
-        ibButton.setSelected(currentArea == CareerArea.INVESTMENT_BANKING);
-        consultingButton.setSelected(currentArea == CareerArea.CONSULTING);
 
         // Tasks Section
         Label tasksLabel = new Label("Tasks");
@@ -164,14 +324,6 @@ public class CapNetworkGUI extends Application {
         Button addTaskBtn = new Button("Add Basic Task");
         addTaskBtn.setMaxWidth(Double.MAX_VALUE);
         addTaskBtn.setOnAction(e -> showAddTaskDialog());
-
-        Button addBankingTaskBtn = new Button("Add Banking Task");
-        addBankingTaskBtn.setMaxWidth(Double.MAX_VALUE);
-        addBankingTaskBtn.setOnAction(e -> showBankingTaskDialog());
-
-        Button addConsultingTaskBtn = new Button("Add Consulting Task");
-        addConsultingTaskBtn.setMaxWidth(Double.MAX_VALUE);
-        addConsultingTaskBtn.setOnAction(e -> showConsultingInterviewTaskDialog());
 
         Button addEmailTaskBtn = new Button("Add Email Task");
         addEmailTaskBtn.setMaxWidth(Double.MAX_VALUE);
@@ -185,79 +337,35 @@ public class CapNetworkGUI extends Application {
         addInterviewTaskBtn.setMaxWidth(Double.MAX_VALUE);
         addInterviewTaskBtn.setOnAction(e -> showInterviewTaskDialog());
 
-        // Update task button visibility based on career area
-        ibButton.setOnAction(e -> {
-            currentArea = CareerArea.INVESTMENT_BANKING;
-            addBankingTaskBtn.setVisible(true);
-            addConsultingTaskBtn.setVisible(false);
-            refreshFirmsList();
-        });
-        consultingButton.setOnAction(e -> {
-            currentArea = CareerArea.CONSULTING;
-            addBankingTaskBtn.setVisible(false);
-            addConsultingTaskBtn.setVisible(true);
-            refreshFirmsList();
-        });
+        Button addBankingTaskBtn = new Button("Add Banking Task");
+        addBankingTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addBankingTaskBtn.setOnAction(e -> showBankingTaskDialog());
 
-        // Set initial visibility
-        addBankingTaskBtn.setVisible(currentArea == CareerArea.INVESTMENT_BANKING);
-        addConsultingTaskBtn.setVisible(currentArea == CareerArea.CONSULTING);
+        Button addConsultingTaskBtn = new Button("Add Consulting Task");
+        addConsultingTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addConsultingTaskBtn.setOnAction(e -> showConsultingTaskDialog());
 
-        // Firms Section
-        Label firmsLabel = new Label("Firms");
-        firmsLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14; -fx-text-fill: white;");
+        // Task Filter Section
+        Label filterLabel = new Label("Filter Tasks");
+        filterLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14; -fx-text-fill: white;");
 
-        Button addFirmBtn = new Button("Add New Firm");
-        addFirmBtn.setMaxWidth(Double.MAX_VALUE);
-        addFirmBtn.setOnAction(e -> showAddFirmDialog());
-
-        // Create a search field and button for firms
-        TextField firmSearchField = new TextField();
-        firmSearchField.setPromptText("Search for firms...");
-        firmSearchField.setMaxWidth(Double.MAX_VALUE);
-
-        Button searchFirmsBtn = new Button("Search Firms");
-        searchFirmsBtn.setMaxWidth(Double.MAX_VALUE);
-        searchFirmsBtn.setStyle("-fx-background-color: #0099ff; -fx-text-fill: white;");
-        searchFirmsBtn.setOnAction(e -> {
-            String query = firmSearchField.getText().trim();
-            if (!query.isEmpty()) {
-                showFirmSearchResults(query);
-            }
-        });
-
-        // Create a list view for saved firms
-        firmsListView = new ListView<>();
-        firmsListView.setPrefHeight(300);
-        refreshFirmsList(firmsListView);
-
-        // Add selection listener
-        firmsListView.getSelectionModel().selectedItemProperty().addListener(
-            (observable, oldValue, newValue) -> {
-                if (newValue != null) {
-                    showFirmDetails(newValue);
-                }
-            }
+        taskFilterCombo = new ComboBox<>();
+        taskFilterCombo.getItems().addAll(
+            "All Tasks",
+            "Basic Tasks",
+            "Email Tasks",
+            "Application Tasks",
+            "Interview Tasks",
+            "Banking Tasks",
+            "Consulting Tasks",
+            "Completed Tasks",
+            "Pending Tasks"
         );
-
-        // Create a search button for jobs
-        Button searchJobsBtn = new Button("Search Selected Firm");
-        searchJobsBtn.setMaxWidth(Double.MAX_VALUE);
-        searchJobsBtn.setStyle("-fx-background-color: #0099ff; -fx-text-fill: white;");
-        searchJobsBtn.setOnAction(e -> {
-            String selectedFirm = firmsListView.getSelectionModel().getSelectedItem();
-            if (selectedFirm != null) {
-                refreshJobListings(selectedFirm);
-            } else {
-                showAlert("No Firm Selected", "Please select a firm before searching for jobs.");
-            }
-        });
+        taskFilterCombo.setValue("All Tasks");
+        taskFilterCombo.setMaxWidth(Double.MAX_VALUE);
+        taskFilterCombo.setOnAction(e -> refreshTaskList(taskFilterCombo.getValue()));
 
         sidebar.getChildren().addAll(
-            careerLabel,
-            ibButton,
-            consultingButton,
-            new Separator(),
             tasksLabel,
             addTaskBtn,
             addEmailTaskBtn,
@@ -266,24 +374,87 @@ public class CapNetworkGUI extends Application {
             addBankingTaskBtn,
             addConsultingTaskBtn,
             new Separator(),
-            firmsLabel,
-            firmSearchField,
-            searchFirmsBtn,
-            addFirmBtn,
-            firmsListView,
-            searchJobsBtn
+            filterLabel,
+            taskFilterCombo
         );
 
         return sidebar;
     }
 
-    private void refreshFirmsList() {
-        if (firmsListView != null) {
-            refreshFirmsList(firmsListView);
+    private void refreshTaskList(String filter) {
+        taskList.getChildren().clear();
+        List<Task> tasks = filter.equals("All Tasks") ? 
+            taskManager.getAllTasks() : 
+            taskManager.getTasksByType(filter);
+
+        for (Task task : tasks) {
+            VBox taskCard = createTaskCard(task);
+            taskList.getChildren().add(taskCard);
         }
     }
 
-    private void refreshFirmsList(ListView<String> listView) {
+    private VBox createTaskCard(Task task) {
+        VBox card = new VBox(5);
+        card.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 10; -fx-border-color: #3a3a3a; -fx-border-radius: 5; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 5, 0, 0, 0);");
+
+        Label titleLabel = new Label(task.getTitle());
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14; -fx-text-fill: white;");
+        
+        Label descriptionLabel = new Label("Description: " + task.getDescription());
+        Label dueDateLabel = new Label("Due Date: " + task.getDueDate().toString());
+        Label priorityLabel = new Label("Priority: " + task.getPriority());
+        Label statusLabel = new Label("Status: " + (task.isCompleted() ? "Completed" : "Pending"));
+        statusLabel.setStyle("-fx-text-fill: " + (task.isCompleted() ? "#28a745" : "#ffc107"));
+
+        // Task actions
+        HBox actionBox = new HBox(10);
+        
+        Button completeBtn = new Button(task.isCompleted() ? "Mark Incomplete" : "Mark Complete");
+        completeBtn.setStyle("-fx-background-color: " + (task.isCompleted() ? "#dc3545" : "#28a745") + "; -fx-text-fill: white;");
+        completeBtn.setOnAction(e -> {
+            task.setCompleted(!task.isCompleted());
+            refreshTaskList(taskFilterCombo.getValue());
+        });
+
+        Button deleteBtn = new Button("Delete");
+        deleteBtn.setStyle("-fx-background-color: #dc3545; -fx-text-fill: white;");
+        deleteBtn.setOnAction(e -> handleDeleteTask(task));
+
+        actionBox.getChildren().addAll(completeBtn, deleteBtn);
+
+        card.getChildren().addAll(
+            titleLabel,
+            descriptionLabel,
+            dueDateLabel,
+            priorityLabel,
+            statusLabel,
+            actionBox
+        );
+
+        return card;
+    }
+
+    private void handleDeleteTask(Task task) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Delete Task");
+        alert.setHeaderText("Delete Task");
+        alert.setContentText("Are you sure you want to delete this task?");
+
+        alert.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.OK) {
+                taskManager.removeTask(task.getId());
+                refreshTaskList(taskFilterCombo.getValue());
+            }
+        });
+    }
+
+    private void updateFirmsList() {
+        if (firmsListView != null) {
+            updateFirmsList(firmsListView);
+        }
+    }
+
+    private void updateFirmsList(ListView<String> listView) {
         listView.getItems().clear();
         if (currentArea == CareerArea.INVESTMENT_BANKING) {
             FirmRegistry.getInstance().getBanks().forEach(bank -> 
@@ -297,7 +468,7 @@ public class CapNetworkGUI extends Application {
     }
 
     private void showBankingTaskDialog() {
-        Dialog<Void> dialog = new Dialog<>();
+        Dialog<Task> dialog = new Dialog<>();
         dialog.setTitle("Create Banking Task");
 
         GridPane grid = new GridPane();
@@ -305,53 +476,84 @@ public class CapNetworkGUI extends Application {
         grid.setVgap(10);
         grid.setPadding(new Insets(20));
 
-        TextField titleField = new TextField();
-        TextArea descriptionArea = new TextArea();
-        DatePicker dueDatePicker = new DatePicker();
-        TextField bankField = new TextField();
+        TextField companyField = new TextField();
         TextField positionField = new TextField();
-        ComboBox<String> divisionCombo = new ComboBox<>();
-        divisionCombo.getItems().addAll("Investment Banking", "Sales & Trading", "Asset Management", "Research");
-        TextField productGroupField = new TextField();
-        TextField coverageGroupField = new TextField();
-        TextField locationField = new TextField();
-        ComboBox<TaskPriority> priorityCombo = new ComboBox<>();
-        priorityCombo.getItems().addAll(TaskPriority.values());
-        priorityCombo.setValue(TaskPriority.MEDIUM);
+        TextField modelTypeField = new TextField();
+        TextArea notesArea = new TextArea();
+        DatePicker dueDatePicker = new DatePicker();
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>();
+        priorityCombo.getItems().addAll(Task.Priority.values());
+        priorityCombo.setValue(Task.Priority.MEDIUM);
 
-        grid.addRow(0, new Label("Title:"), titleField);
-        grid.addRow(1, new Label("Description:"), descriptionArea);
-        grid.addRow(2, new Label("Due Date:"), dueDatePicker);
-        grid.addRow(3, new Label("Bank:"), bankField);
-        grid.addRow(4, new Label("Position:"), positionField);
-        grid.addRow(5, new Label("Division:"), divisionCombo);
-        grid.addRow(6, new Label("Product Group:"), productGroupField);
-        grid.addRow(7, new Label("Coverage Group:"), coverageGroupField);
-        grid.addRow(8, new Label("Location:"), locationField);
-        grid.addRow(9, new Label("Priority:"), priorityCombo);
+        grid.addRow(0, new Label("Company:"), companyField);
+        grid.addRow(1, new Label("Position:"), positionField);
+        grid.addRow(2, new Label("Model Type:"), modelTypeField);
+        grid.addRow(3, new Label("Notes:"), notesArea);
+        grid.addRow(4, new Label("Due Date:"), dueDatePicker);
+        grid.addRow(5, new Label("Priority:"), priorityCombo);
 
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
         dialog.setResultConverter(buttonType -> {
             if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
-                LocalDate localDate = dueDatePicker.getValue();
-                Date dueDate = java.sql.Date.valueOf(localDate);
-                
-                BankingTask task = new BankingTask(
-                    titleField.getText(),
-                    descriptionArea.getText(),
-                    dueDate,
-                    bankField.getText(),
+                Task task = new BankingTask(
+                    companyField.getText(),
                     positionField.getText(),
-                    divisionCombo.getValue(),
-                    productGroupField.getText(),
-                    coverageGroupField.getText(),
-                    locationField.getText(),
+                    modelTypeField.getText(),
+                    notesArea.getText(),
+                    dueDatePicker.getValue(),
                     priorityCombo.getValue()
                 );
                 taskManager.addTask(task);
-                refreshTaskList();
+                refreshTaskList(taskFilterCombo.getValue());
+            }
+            return null;
+        });
+
+        dialog.showAndWait();
+    }
+
+    private void showConsultingTaskDialog() {
+        Dialog<Task> dialog = new Dialog<>();
+        dialog.setTitle("Create Consulting Task");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(20));
+
+        TextField companyField = new TextField();
+        TextField positionField = new TextField();
+        TextField caseTypeField = new TextField();
+        TextArea notesArea = new TextArea();
+        DatePicker dueDatePicker = new DatePicker();
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>();
+        priorityCombo.getItems().addAll(Task.Priority.values());
+        priorityCombo.setValue(Task.Priority.MEDIUM);
+
+        grid.addRow(0, new Label("Company:"), companyField);
+        grid.addRow(1, new Label("Position:"), positionField);
+        grid.addRow(2, new Label("Case Type:"), caseTypeField);
+        grid.addRow(3, new Label("Notes:"), notesArea);
+        grid.addRow(4, new Label("Due Date:"), dueDatePicker);
+        grid.addRow(5, new Label("Priority:"), priorityCombo);
+
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        dialog.setResultConverter(buttonType -> {
+            if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
+                Task task = new ConsultingTask(
+                    companyField.getText(),
+                    positionField.getText(),
+                    caseTypeField.getText(),
+                    notesArea.getText(),
+                    dueDatePicker.getValue(),
+                    priorityCombo.getValue()
+                );
+                taskManager.addTask(task);
+                refreshTaskList(taskFilterCombo.getValue());
             }
             return null;
         });
@@ -439,51 +641,92 @@ public class CapNetworkGUI extends Application {
     }
 
     private VBox createJobListingCard(JobListing job) {
-        VBox card = new VBox(5);
-        card.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 10; -fx-border-color: #3a3a3a; -fx-border-radius: 5; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 5, 0, 0, 0);");
+        VBox card = new VBox(10);
+        card.setPadding(new Insets(15));
+        card.setStyle("-fx-background-color: rgba(42, 42, 42, 0.4); -fx-border-color: #3a3a3a; -fx-border-radius: 5;");
 
+        // Title section
         Label titleLabel = new Label(job.getTitle());
-        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14; -fx-text-fill: white;");
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 16; -fx-text-fill: white;");
+        titleLabel.setWrapText(true);
+
+        // Company and location section
+        HBox companyLocationBox = new HBox(20);
+        companyLocationBox.setAlignment(Pos.CENTER_LEFT);
         
         Label companyLabel = new Label("Company: " + job.getCompany());
-        Label locationLabel = new Label("Location: " + job.getLocation());
-        Label divisionLabel = new Label("Division: " + job.getDivision());
-        Label positionLabel = new Label("Position Type: " + job.getPositionType());
-        Label sourceLabel = new Label("Source: " + job.getSource());
+        companyLabel.setStyle("-fx-text-fill: #cccccc;");
         
-        // Add deadline if available
+        Label locationLabel = new Label("Location: " + job.getLocation());
+        locationLabel.setStyle("-fx-text-fill: #cccccc;");
+        
+        companyLocationBox.getChildren().addAll(companyLabel, locationLabel);
+
+        // Division and position type section
+        HBox divisionPositionBox = new HBox(20);
+        divisionPositionBox.setAlignment(Pos.CENTER_LEFT);
+        
+        Label divisionLabel = new Label("Division: " + job.getDivision());
+        divisionLabel.setStyle("-fx-text-fill: #cccccc;");
+        
+        Label positionLabel = new Label("Position Type: " + job.getPositionType());
+        positionLabel.setStyle("-fx-text-fill: #cccccc;");
+        
+        divisionPositionBox.getChildren().addAll(divisionLabel, positionLabel);
+
+        // Description section
+        Label descriptionLabel = new Label(job.getDescription());
+        descriptionLabel.setWrapText(true);
+        descriptionLabel.setStyle("-fx-text-fill: #cccccc;");
+        descriptionLabel.setMaxWidth(Double.MAX_VALUE);
+
+        // Deadline section (if available)
         if (job.getDeadline() != null) {
-            Label deadlineLabel = new Label("Deadline: " + job.getDeadline());
-            deadlineLabel.setStyle("-fx-text-fill: #ff9900;"); // Orange color for emphasis
+            Label deadlineLabel = new Label("Application Deadline: " + job.getDeadline());
+            deadlineLabel.setStyle("-fx-text-fill: #ff9900; -fx-font-weight: bold;");
             card.getChildren().add(deadlineLabel);
         }
-        
+
+        // Source section
+        Label sourceLabel = new Label("Source: " + job.getSource());
+        sourceLabel.setStyle("-fx-text-fill: #999999;");
+
+        // Action buttons
+        HBox actionBox = new HBox(10);
+        actionBox.setAlignment(Pos.CENTER_RIGHT);
+
         Hyperlink applicationLink = new Hyperlink("Apply Now");
         applicationLink.setStyle("-fx-text-fill: #0099ff;");
         applicationLink.setOnAction(e -> {
-            getHostServices().showDocument(job.getApplicationUrl());
+            if (job.getApplicationUrl() != null && !job.getApplicationUrl().isEmpty()) {
+                getHostServices().showDocument(job.getApplicationUrl());
+            } else {
+                showAlert("No URL Available", "The application URL is not available for this job listing.");
+            }
         });
 
         Button addToTasksBtn = new Button("Add to Tasks");
         addToTasksBtn.setStyle("-fx-background-color: #0099ff; -fx-text-fill: white;");
         addToTasksBtn.setOnAction(e -> convertJobListingToTask(job));
 
+        actionBox.getChildren().addAll(applicationLink, addToTasksBtn);
+
+        // Add all components to the card
         card.getChildren().addAll(
             titleLabel,
-            companyLabel,
-            locationLabel,
-            divisionLabel,
-            positionLabel,
+            companyLocationBox,
+            divisionPositionBox,
+            new Separator(),
+            descriptionLabel,
             sourceLabel,
-            applicationLink,
-            addToTasksBtn
+            actionBox
         );
 
         return card;
     }
 
     private void showConsultingInterviewTaskDialog() {
-        Dialog<Void> dialog = new Dialog<>();
+        Dialog<Task> dialog = new Dialog<>();
         dialog.setTitle("Create Consulting Interview Task");
 
         GridPane grid = new GridPane();
@@ -505,9 +748,9 @@ public class CapNetworkGUI extends Application {
         ComboBox<String> caseFormatCombo = new ComboBox<>();
         caseFormatCombo.getItems().addAll("Candidate-led", "Interviewer-led", "Written", "Other");
         CheckBox presentationCheck = new CheckBox("Presentation Required");
-        ComboBox<TaskPriority> priorityCombo = new ComboBox<>();
-        priorityCombo.getItems().addAll(TaskPriority.values());
-        priorityCombo.setValue(TaskPriority.MEDIUM);
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>();
+        priorityCombo.getItems().addAll(Task.Priority.values());
+        priorityCombo.setValue(Task.Priority.MEDIUM);
 
         grid.addRow(0, new Label("Title:"), titleField);
         grid.addRow(1, new Label("Description:"), descriptionArea);
@@ -527,25 +770,17 @@ public class CapNetworkGUI extends Application {
 
         dialog.setResultConverter(buttonType -> {
             if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
-                LocalDate localDate = dueDatePicker.getValue();
-                Date dueDate = java.sql.Date.valueOf(localDate);
-                
-                ConsultingInterviewTask task = new ConsultingInterviewTask(
-                    titleField.getText(),
-                    descriptionArea.getText(),
-                    dueDate,
+                Task task = new ConsultingInterviewTask(
                     companyField.getText(),
                     positionField.getText(),
-                    practiceAreaCombo.getValue(),
-                    interviewTypeCombo.getValue(),
-                    locationField.getText(),
-                    dresscodeField.getText(),
-                    caseFormatCombo.getValue(),
-                    presentationCheck.isSelected(),
+                    new ArrayList<>(), // Empty list for interviewers initially
+                    new ArrayList<>(), // Empty list for case topics initially
+                    descriptionArea.getText(),
+                    dueDatePicker.getValue(),
                     priorityCombo.getValue()
                 );
                 taskManager.addTask(task);
-                refreshTaskList();
+                refreshTaskList(taskFilterCombo.getValue());
             }
             return null;
         });
@@ -560,53 +795,27 @@ public class CapNetworkGUI extends Application {
         alert.showAndWait();
     }
 
-    private void refreshTaskList() {
-        taskList.getChildren().clear();
-        for (Task task : taskManager.getAllTasks()) {
-            VBox taskCard = createTaskCard(task);
-            taskList.getChildren().add(taskCard);
-        }
-    }
-
-    private VBox createTaskCard(Task task) {
-        VBox card = new VBox(5);
-        card.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 10; -fx-border-color: #3a3a3a; -fx-border-radius: 5; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 5, 0, 0, 0);");
-
-        Label titleLabel = new Label(task.getTitle());
-        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14; -fx-text-fill: white;");
-        
-        Label descriptionLabel = new Label("Description: " + task.getDescription());
-        Label dueDateLabel = new Label("Due Date: " + task.getDueDate().toString());
-        Label priorityLabel = new Label("Priority: " + task.getPriority());
-
-        card.getChildren().addAll(
-            titleLabel,
-            descriptionLabel,
-            dueDateLabel,
-            priorityLabel
-        );
-
-        return card;
-    }
-
     private void showAddTaskDialog() {
-        Dialog<Void> dialog = new Dialog<>();
+        Dialog<Task> dialog = new Dialog<>();
         dialog.setTitle("Add New Task");
+        dialog.setHeaderText("Create a new task");
 
+        // Create the content
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(20));
 
         TextField titleField = new TextField();
-        TextArea descriptionArea = new TextArea();
-        DatePicker dueDatePicker = new DatePicker();
-        ComboBox<TaskPriority> priorityCombo = new ComboBox<>();
-        priorityCombo.getItems().addAll(TaskPriority.values());
-        priorityCombo.setValue(TaskPriority.MEDIUM);
+        TextArea descArea = new TextArea();
+        DatePicker dueDatePicker = new DatePicker(LocalDate.now());
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>(
+            FXCollections.observableArrayList(Task.Priority.values())
+        );
+        priorityCombo.setValue(Task.Priority.MEDIUM);
 
         grid.addRow(0, new Label("Title:"), titleField);
-        grid.addRow(1, new Label("Description:"), descriptionArea);
+        grid.addRow(1, new Label("Description:"), descArea);
         grid.addRow(2, new Label("Due Date:"), dueDatePicker);
         grid.addRow(3, new Label("Priority:"), priorityCombo);
 
@@ -614,18 +823,15 @@ public class CapNetworkGUI extends Application {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
         dialog.setResultConverter(buttonType -> {
-            if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
-                LocalDate localDate = dueDatePicker.getValue();
-                Date dueDate = java.sql.Date.valueOf(localDate);
-                
+            if (buttonType == ButtonType.OK) {
                 Task task = new BasicTask(
                     titleField.getText(),
-                    descriptionArea.getText(),
-                    dueDate,
+                    descArea.getText(),
+                    dueDatePicker.getValue(),
                     priorityCombo.getValue()
                 );
-                taskManager.addTask(task);
-                refreshTaskList();
+                TaskManager.getInstance().addTask(task);
+                return task;
             }
             return null;
         });
@@ -720,11 +926,11 @@ public class CapNetworkGUI extends Application {
         Task task = new BasicTask(
             deadline.getTitle(),
             "Deadline for " + deadline.getProgram() + " at " + deadline.getPosition(),
-            deadline.getDate(),
-            TaskPriority.HIGH
+            LocalDate.from(deadline.getDate().toInstant()),
+            Task.Priority.HIGH
         );
         taskManager.addTask(task);
-        refreshTaskList();
+        refreshTaskList(taskFilterCombo.getValue());
     }
 
     private void convertJobListingToTask(JobListing job) {
@@ -743,7 +949,7 @@ public class CapNetworkGUI extends Application {
         }
 
         // Create the task with a due date based on the job's deadline or default to 1 week from now
-        Date dueDate;
+        LocalDate dueDate;
         if (job.getDeadline() != null) {
             try {
                 // Try to parse the deadline string in common formats
@@ -755,39 +961,41 @@ public class CapNetworkGUI extends Application {
                 };
                 
                 String deadlineStr = job.getDeadline();
-                dueDate = null;
+                Date parsedDate = null;
                 
                 for (java.text.SimpleDateFormat format : formats) {
                     try {
-                        dueDate = format.parse(deadlineStr);
+                        parsedDate = format.parse(deadlineStr);
                         break;
                     } catch (java.text.ParseException e) {
                         // Try next format
                     }
                 }
                 
-                if (dueDate == null) {
+                if (parsedDate != null) {
+                    dueDate = LocalDate.from(parsedDate.toInstant());
+                } else {
                     // If no format worked, default to 1 week from now
-                    dueDate = new Date(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000);
+                    dueDate = LocalDate.now().plusDays(7);
                 }
             } catch (Exception e) {
                 // If parsing fails, set due date to 1 week from now
-                dueDate = new Date(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000);
+                dueDate = LocalDate.now().plusDays(7);
             }
         } else {
             // No deadline specified, set due date to 1 week from now
-            dueDate = new Date(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000);
+            dueDate = LocalDate.now().plusDays(7);
         }
 
         Task task = new BasicTask(
             "Apply to " + job.getTitle() + " at " + job.getCompany(),
             description.toString(),
             dueDate,
-            TaskPriority.HIGH
+            Task.Priority.HIGH
         );
         
         taskManager.addTask(task);
-        refreshTaskList();
+        refreshTaskList(taskFilterCombo.getValue());
         
         // Show confirmation
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -814,7 +1022,7 @@ public class CapNetworkGUI extends Application {
             @Override
             protected List<JobListing> call() throws Exception {
                 GoogleSearchService searchService = new GoogleSearchService();
-                return searchService.searchInternships(firm);
+                return searchService.searchJobs(currentArea, firmName + " careers jobs", "", "");
             }
         };
 
@@ -822,6 +1030,13 @@ public class CapNetworkGUI extends Application {
             List<JobListing> newListings = searchTask.getValue();
             firm.updateJobListings(newListings);
             showFirmDetails(firmName);
+            
+            // Save the updated firm data
+            if (currentArea == CareerArea.INVESTMENT_BANKING) {
+                FirmRegistry.getInstance().saveBank((Bank) firm);
+            } else {
+                FirmRegistry.getInstance().saveConsultingFirm((ConsultingFirm) firm);
+            }
         });
 
         searchTask.setOnFailed(e -> {
@@ -881,56 +1096,115 @@ public class CapNetworkGUI extends Application {
             } else if (firm instanceof ConsultingFirm) {
                 FirmRegistry.getInstance().addConsultingFirm((ConsultingFirm) firm);
             }
-            refreshFirmsList();
+            updateFirmsList();
         });
     }
 
     private void showEmailTaskDialog() {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Create Email Task");
+        Dialog<Task> dialog = new Dialog<>();
+        dialog.setTitle("Add Email Task");
+        dialog.setHeaderText("Create a new email task");
 
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
-        grid.setPadding(new Insets(20));
+        grid.setPadding(new Insets(20, 150, 10, 10));
 
-        TextField titleField = new TextField();
-        TextArea descriptionArea = new TextArea();
-        DatePicker dueDatePicker = new DatePicker();
         TextField recipientField = new TextField();
+        recipientField.setPromptText("Recipient");
         TextField subjectField = new TextField();
+        subjectField.setPromptText("Subject");
         TextArea contentArea = new TextArea();
-        ComboBox<TaskPriority> priorityCombo = new ComboBox<>();
-        priorityCombo.getItems().addAll(TaskPriority.values());
-        priorityCombo.setValue(TaskPriority.MEDIUM);
+        contentArea.setPromptText("Email Content");
+        DatePicker dueDatePicker = new DatePicker();
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>();
+        priorityCombo.getItems().addAll(Task.Priority.values());
+        priorityCombo.setValue(Task.Priority.MEDIUM);
+        ComboBox<EmailTask.EmailCategory> categoryCombo = new ComboBox<>();
+        categoryCombo.getItems().addAll(EmailTask.EmailCategory.values());
+        categoryCombo.setValue(EmailTask.EmailCategory.OTHER);
 
-        grid.addRow(0, new Label("Title:"), titleField);
-        grid.addRow(1, new Label("Description:"), descriptionArea);
-        grid.addRow(2, new Label("Due Date:"), dueDatePicker);
-        grid.addRow(3, new Label("Recipient:"), recipientField);
-        grid.addRow(4, new Label("Subject:"), subjectField);
-        grid.addRow(5, new Label("Email Content:"), contentArea);
-        grid.addRow(6, new Label("Priority:"), priorityCombo);
+        Button generateAIBtn = new Button("Generate AI Suggestion");
+        generateAIBtn.setMaxWidth(Double.MAX_VALUE);
+        generateAIBtn.setOnAction(e -> {
+            generateAIBtn.setDisable(true);
+            contentArea.setDisable(true);
+
+            javafx.concurrent.Task<String> aiTask = new javafx.concurrent.Task<String>() {
+                @Override
+                protected String call() throws Exception {
+                    EmailSuggestionService suggestionService = new EmailSuggestionService();
+                    EmailTask tempTask = new EmailTask(
+                        recipientField.getText(),
+                        subjectField.getText(),
+                        "",  // Empty content since we're generating it
+                        LocalDate.now(),  // Due date doesn't matter for suggestion
+                        Task.Priority.MEDIUM,
+                        categoryCombo.getValue()
+                    );
+                    return suggestionService.generateEmailSuggestion(tempTask);
+                }
+            };
+
+            aiTask.setOnSucceeded(event -> {
+                String suggestion = aiTask.getValue();
+                String[] parts = suggestion.split("\n\n", 2);
+                if (parts[0].startsWith("Subject: ")) {
+                    subjectField.setText(parts[0].substring(9));
+                    contentArea.setText(parts.length > 1 ? parts[1] : suggestion);
+                } else {
+                    contentArea.setText(suggestion);
+                }
+                contentArea.setDisable(false);
+                generateAIBtn.setDisable(false);
+            });
+
+            aiTask.setOnFailed(event -> {
+                showAlert("Error", "Failed to generate AI suggestion: " + aiTask.getException().getMessage());
+                contentArea.setDisable(false);
+                generateAIBtn.setDisable(false);
+            });
+
+            new Thread(aiTask).start();
+        });
+
+        grid.add(new Label("Recipient:"), 0, 0);
+        grid.add(recipientField, 1, 0);
+        grid.add(new Label("Subject:"), 0, 1);
+        grid.add(subjectField, 1, 1);
+        grid.add(new Label("Category:"), 0, 2);
+        grid.add(categoryCombo, 1, 2);
+        grid.add(generateAIBtn, 1, 3);
+        grid.add(new Label("Content:"), 0, 4);
+        grid.add(contentArea, 1, 4);
+        grid.add(new Label("Due Date:"), 0, 5);
+        grid.add(dueDatePicker, 1, 5);
+        grid.add(new Label("Priority:"), 0, 6);
+        grid.add(priorityCombo, 1, 6);
 
         dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
-        dialog.setResultConverter(buttonType -> {
-            if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
-                LocalDate localDate = dueDatePicker.getValue();
-                Date dueDate = java.sql.Date.valueOf(localDate);
-                
-                EmailTask task = new EmailTask(
-                    titleField.getText(),
-                    descriptionArea.getText(),
-                    dueDate,
+        ButtonType addButton = new ButtonType("Add", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(addButton, ButtonType.CANCEL);
+
+        dialog.setResultConverter(dialogButton -> {
+            if (dialogButton == addButton) {
+                if (recipientField.getText().isEmpty() || subjectField.getText().isEmpty() ||
+                    contentArea.getText().isEmpty() || dueDatePicker.getValue() == null) {
+                    showAlert("Invalid Input", "Please fill in all required fields.");
+                    return null;
+                }
+                Task task = new EmailTask(
                     recipientField.getText(),
                     subjectField.getText(),
                     contentArea.getText(),
-                    priorityCombo.getValue()
+                    dueDatePicker.getValue(),
+                    priorityCombo.getValue(),
+                    categoryCombo.getValue()
                 );
                 taskManager.addTask(task);
-                refreshTaskList();
+                refreshTaskList(taskFilterCombo.getValue());
+                return task;
             }
             return null;
         });
@@ -939,54 +1213,69 @@ public class CapNetworkGUI extends Application {
     }
 
     private void showApplicationTaskDialog() {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Create Application Task");
+        Dialog<Task> dialog = new Dialog<>();
+        dialog.setTitle("Add Application Task");
+        dialog.setHeaderText("Create a new application task");
 
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
-        grid.setPadding(new Insets(20));
+        grid.setPadding(new Insets(20, 150, 10, 10));
 
-        TextField titleField = new TextField();
-        TextArea descriptionArea = new TextArea();
-        DatePicker dueDatePicker = new DatePicker();
         TextField companyField = new TextField();
+        companyField.setPromptText("Company");
         TextField positionField = new TextField();
+        positionField.setPromptText("Position");
         TextField locationField = new TextField();
-        TextField applicationUrlField = new TextField();
-        ComboBox<TaskPriority> priorityCombo = new ComboBox<>();
-        priorityCombo.getItems().addAll(TaskPriority.values());
-        priorityCombo.setValue(TaskPriority.HIGH);
+        locationField.setPromptText("Location");
+        TextField urlField = new TextField();
+        urlField.setPromptText("Application URL");
+        TextArea notesArea = new TextArea();
+        notesArea.setPromptText("Notes");
+        DatePicker dueDatePicker = new DatePicker();
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>();
+        priorityCombo.getItems().addAll(Task.Priority.values());
+        priorityCombo.setValue(Task.Priority.HIGH);
 
-        grid.addRow(0, new Label("Title:"), titleField);
-        grid.addRow(1, new Label("Description:"), descriptionArea);
-        grid.addRow(2, new Label("Due Date:"), dueDatePicker);
-        grid.addRow(3, new Label("Company:"), companyField);
-        grid.addRow(4, new Label("Position:"), positionField);
-        grid.addRow(5, new Label("Location:"), locationField);
-        grid.addRow(6, new Label("Application URL:"), applicationUrlField);
-        grid.addRow(7, new Label("Priority:"), priorityCombo);
+        grid.add(new Label("Company:"), 0, 0);
+        grid.add(companyField, 1, 0);
+        grid.add(new Label("Position:"), 0, 1);
+        grid.add(positionField, 1, 1);
+        grid.add(new Label("Location:"), 0, 2);
+        grid.add(locationField, 1, 2);
+        grid.add(new Label("Application URL:"), 0, 3);
+        grid.add(urlField, 1, 3);
+        grid.add(new Label("Notes:"), 0, 4);
+        grid.add(notesArea, 1, 4);
+        grid.add(new Label("Due Date:"), 0, 5);
+        grid.add(dueDatePicker, 1, 5);
+        grid.add(new Label("Priority:"), 0, 6);
+        grid.add(priorityCombo, 1, 6);
 
         dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
-        dialog.setResultConverter(buttonType -> {
-            if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
-                LocalDate localDate = dueDatePicker.getValue();
-                Date dueDate = java.sql.Date.valueOf(localDate);
-                
-                ApplicationTask task = new ApplicationTask(
-                    titleField.getText(),
-                    descriptionArea.getText(),
-                    dueDate,
+        ButtonType addButton = new ButtonType("Add", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(addButton, ButtonType.CANCEL);
+
+        dialog.setResultConverter(dialogButton -> {
+            if (dialogButton == addButton) {
+                if (companyField.getText().isEmpty() || positionField.getText().isEmpty() ||
+                    dueDatePicker.getValue() == null) {
+                    showAlert("Invalid Input", "Please fill in all required fields.");
+                    return null;
+                }
+                Task task = new ApplicationTask(
                     companyField.getText(),
                     positionField.getText(),
                     locationField.getText(),
-                    applicationUrlField.getText(),
+                    urlField.getText(),
+                    notesArea.getText(),
+                    dueDatePicker.getValue(),
                     priorityCombo.getValue()
                 );
                 taskManager.addTask(task);
-                refreshTaskList();
+                refreshTaskList(taskFilterCombo.getValue());
+                return task;
             }
             return null;
         });
@@ -995,63 +1284,70 @@ public class CapNetworkGUI extends Application {
     }
 
     private void showInterviewTaskDialog() {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Create Interview Task");
+        Dialog<Task> dialog = new Dialog<>();
+        dialog.setTitle("Add Interview Task");
+        dialog.setHeaderText("Create a new interview task");
 
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
-        grid.setPadding(new Insets(20));
+        grid.setPadding(new Insets(20, 150, 10, 10));
 
-        TextField titleField = new TextField();
-        TextArea descriptionArea = new TextArea();
-        DatePicker dueDatePicker = new DatePicker();
         TextField companyField = new TextField();
+        companyField.setPromptText("Company");
         TextField positionField = new TextField();
+        positionField.setPromptText("Position");
         TextField locationField = new TextField();
-        ComboBox<String> interviewTypeCombo = new ComboBox<>();
-        interviewTypeCombo.getItems().addAll(
-            "Technical", "Behavioral", "Case", "Fit", "Final Round", "Superday"
-        );
+        locationField.setPromptText("Location");
         TextField interviewerField = new TextField();
-        TextField dresscodeField = new TextField();
-        ComboBox<TaskPriority> priorityCombo = new ComboBox<>();
-        priorityCombo.getItems().addAll(TaskPriority.values());
-        priorityCombo.setValue(TaskPriority.HIGH);
+        interviewerField.setPromptText("Interviewer");
+        TextArea notesArea = new TextArea();
+        notesArea.setPromptText("Notes");
+        DatePicker dueDatePicker = new DatePicker();
+        ComboBox<Task.Priority> priorityCombo = new ComboBox<>();
+        priorityCombo.getItems().addAll(Task.Priority.values());
+        priorityCombo.setValue(Task.Priority.HIGH);
 
-        grid.addRow(0, new Label("Title:"), titleField);
-        grid.addRow(1, new Label("Description:"), descriptionArea);
-        grid.addRow(2, new Label("Due Date:"), dueDatePicker);
-        grid.addRow(3, new Label("Company:"), companyField);
-        grid.addRow(4, new Label("Position:"), positionField);
-        grid.addRow(5, new Label("Location:"), locationField);
-        grid.addRow(6, new Label("Interview Type:"), interviewTypeCombo);
-        grid.addRow(7, new Label("Interviewer:"), interviewerField);
-        grid.addRow(8, new Label("Dress Code:"), dresscodeField);
-        grid.addRow(9, new Label("Priority:"), priorityCombo);
+        grid.add(new Label("Company:"), 0, 0);
+        grid.add(companyField, 1, 0);
+        grid.add(new Label("Position:"), 0, 1);
+        grid.add(positionField, 1, 1);
+        grid.add(new Label("Location:"), 0, 2);
+        grid.add(locationField, 1, 2);
+        grid.add(new Label("Interviewer:"), 0, 3);
+        grid.add(interviewerField, 1, 3);
+        grid.add(new Label("Notes:"), 0, 4);
+        grid.add(notesArea, 1, 4);
+        grid.add(new Label("Due Date:"), 0, 5);
+        grid.add(dueDatePicker, 1, 5);
+        grid.add(new Label("Priority:"), 0, 6);
+        grid.add(priorityCombo, 1, 6);
 
         dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
-        dialog.setResultConverter(buttonType -> {
-            if (buttonType == ButtonType.OK && dueDatePicker.getValue() != null) {
-                LocalDate localDate = dueDatePicker.getValue();
-                Date dueDate = java.sql.Date.valueOf(localDate);
-                
-                InterviewTask task = new InterviewTask(
-                    titleField.getText(),
-                    descriptionArea.getText(),
-                    dueDate,
+        ButtonType addButton = new ButtonType("Add", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(addButton, ButtonType.CANCEL);
+
+        dialog.setResultConverter(dialogButton -> {
+            if (dialogButton == addButton) {
+                if (companyField.getText().isEmpty() || positionField.getText().isEmpty() ||
+                    interviewerField.getText().isEmpty() || dueDatePicker.getValue() == null) {
+                    showAlert("Invalid Input", "Please fill in all required fields.");
+                    return null;
+                }
+                Task task = new InterviewTask(
                     companyField.getText(),
                     positionField.getText(),
                     locationField.getText(),
-                    interviewTypeCombo.getValue(),
-                    interviewerField.getText(),
-                    dresscodeField.getText(),
+                    "General", // Default interview type
+                    Arrays.asList(interviewerField.getText()), // Convert single interviewer to list
+                    notesArea.getText(),
+                    dueDatePicker.getValue(),
                     priorityCombo.getValue()
                 );
                 taskManager.addTask(task);
-                refreshTaskList();
+                refreshTaskList(taskFilterCombo.getValue());
+                return task;
             }
             return null;
         });
@@ -1113,6 +1409,233 @@ public class CapNetworkGUI extends Application {
         dialog.setResultConverter(buttonType -> null);
 
         dialog.showAndWait();
+    }
+
+    private Tab createTasksTab() {
+        Tab tasksTab = new Tab("Tasks");
+        tasksTab.setClosable(false);
+
+        // Create split pane for tasks
+        SplitPane tasksSplitPane = new SplitPane();
+        tasksSplitPane.setStyle("-fx-background-color: transparent;");
+
+        // Create tasks list
+        taskList = new VBox(10);
+        taskList.setPadding(new Insets(10));
+        taskList.setStyle("-fx-background-color: transparent;");
+
+        // Create filters and controls
+        VBox controls = new VBox(10);
+        controls.setPadding(new Insets(10));
+        controls.setStyle("-fx-background-color: rgba(42, 42, 42, 0.4);");
+        controls.getStyleClass().add("card");
+
+        Label taskTypeLabel = new Label("Task Types");
+        taskTypeLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14;");
+
+        Button addBasicTaskBtn = new Button("Add Basic Task");
+        Button addEmailTaskBtn = new Button("Add Email Task");
+        Button addApplicationTaskBtn = new Button("Add Application Task");
+        Button addInterviewTaskBtn = new Button("Add Interview Task");
+        Button addBankingTaskBtn = new Button("Add Banking Task");
+        Button addConsultingTaskBtn = new Button("Add Consulting Task");
+
+        // Set max width for all buttons
+        addBasicTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addEmailTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addApplicationTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addInterviewTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addBankingTaskBtn.setMaxWidth(Double.MAX_VALUE);
+        addConsultingTaskBtn.setMaxWidth(Double.MAX_VALUE);
+
+        // Add action handlers
+        addBasicTaskBtn.setOnAction(e -> showAddTaskDialog());
+        addEmailTaskBtn.setOnAction(e -> showEmailTaskDialog());
+        addApplicationTaskBtn.setOnAction(e -> showApplicationTaskDialog());
+        addInterviewTaskBtn.setOnAction(e -> showInterviewTaskDialog());
+        addBankingTaskBtn.setOnAction(e -> showBankingTaskDialog());
+        addConsultingTaskBtn.setOnAction(e -> showConsultingTaskDialog());
+
+        // Add filter controls
+        Label filterLabel = new Label("Filter Tasks");
+        filterLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14;");
+
+        ComboBox<String> filterCombo = new ComboBox<>(FXCollections.observableArrayList(
+            "All Tasks", "Pending Tasks", "Completed Tasks", "Email Tasks", 
+            "Application Tasks", "Interview Tasks", "Banking Tasks", "Consulting Tasks"
+        ));
+        filterCombo.setValue("All Tasks");
+        filterCombo.setMaxWidth(Double.MAX_VALUE);
+
+        // Add components to controls
+        controls.getChildren().addAll(
+            taskTypeLabel,
+            addBasicTaskBtn,
+            addEmailTaskBtn,
+            addApplicationTaskBtn,
+            addInterviewTaskBtn,
+            addBankingTaskBtn,
+            addConsultingTaskBtn,
+            new Separator(),
+            filterLabel,
+            filterCombo
+        );
+
+        // Create scrollable task list
+        ScrollPane taskScroll = new ScrollPane(taskList);
+        taskScroll.setFitToWidth(true);
+        taskScroll.setStyle("-fx-background-color: transparent;");
+
+        // Add components to split pane
+        tasksSplitPane.getItems().addAll(controls, taskScroll);
+        tasksSplitPane.setDividerPositions(0.2);
+
+        // Update task list when filter changes
+        filterCombo.setOnAction(e -> updateTaskList(taskList, filterCombo.getValue()));
+
+        // Initial task list population
+        updateTaskList(taskList, "All Tasks");
+
+        tasksTab.setContent(tasksSplitPane);
+        return tasksTab;
+    }
+
+    private void updateTaskList(VBox taskList, String filter) {
+        taskList.getChildren().clear();
+        List<Task> tasks = taskManager.getTasksByType(filter);
+        
+        if (tasks.isEmpty()) {
+            Label emptyLabel = new Label("No tasks to display");
+            emptyLabel.setStyle("-fx-text-fill: white; -fx-font-style: italic;");
+            taskList.getChildren().add(emptyLabel);
+        } else {
+            for (Task task : tasks) {
+                taskList.getChildren().add(createTaskCard(task));
+            }
+        }
+    }
+
+    private Tab createJobListingsTab() {
+        Tab jobListingsTab = new Tab("Job Listings");
+        jobListingsTab.setClosable(false);
+
+        // Create split pane for sidebar and main content
+        SplitPane splitPane = new SplitPane();
+        splitPane.setStyle("-fx-background-color: transparent;");
+
+        // Create sidebar with career area selection and firms list
+        VBox sidebar = createJobSearchSidebar();
+
+        // Create main content area
+        VBox mainContent = new VBox(10);
+        mainContent.setPadding(new Insets(10));
+        mainContent.setStyle("-fx-background-color: transparent;");
+
+        // Create search section
+        VBox searchSection = new VBox(10);
+        searchSection.setPadding(new Insets(10));
+        searchSection.setStyle("-fx-background-color: rgba(42, 42, 42, 0.4);");
+        searchSection.getStyleClass().add("card");
+
+        // Add Firms section
+        HBox addFirmsBox = new HBox(10);
+        addFirmsBox.setAlignment(Pos.CENTER_LEFT);
+        
+        TextField searchField = new TextField();
+        searchField.setPromptText("Search firms...");
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        
+        Button searchButton = new Button("Search Firms");
+        searchButton.setStyle("-fx-background-color: #0099ff; -fx-text-fill: white;");
+        searchButton.setOnAction(e -> {
+            String query = searchField.getText().trim();
+            if (!query.isEmpty()) {
+                showFirmSearchResults(query);
+            }
+        });
+
+        Button addFirmButton = new Button("Add New Firm");
+        addFirmButton.setStyle("-fx-background-color: #0099ff; -fx-text-fill: white;");
+        addFirmButton.setOnAction(e -> showAddFirmDialog());
+
+        addFirmsBox.getChildren().addAll(searchField, searchButton, addFirmButton);
+
+        // Create results section
+        VBox resultsSection = new VBox(10);
+        resultsSection.setPadding(new Insets(10));
+        resultsSection.setStyle("-fx-background-color: transparent;");
+
+        // Add search button for selected firm
+        Button searchSelectedButton = new Button("Search Jobs for Selected Firm");
+        searchSelectedButton.setStyle("-fx-background-color: #0099ff; -fx-text-fill: white;");
+        searchSelectedButton.setMaxWidth(Double.MAX_VALUE);
+
+        searchSelectedButton.setOnAction(e -> {
+            String selectedFirm = firmsListView.getSelectionModel().getSelectedItem();
+            if (selectedFirm == null) {
+                showAlert("No Firm Selected", "Please select a firm before searching for jobs.");
+                return;
+            }
+
+            // Clear previous results
+            resultsSection.getChildren().clear();
+
+            // Show loading indicator
+            ProgressIndicator progress = new ProgressIndicator();
+            VBox loadingBox = new VBox(10, new Label("Searching for jobs..."), progress);
+            loadingBox.setAlignment(Pos.CENTER);
+            resultsSection.getChildren().add(loadingBox);
+
+            // Run job search in background
+            String searchFirmName = selectedFirm; // Capture for lambda
+            javafx.concurrent.Task<List<JobListing>> searchTask = new javafx.concurrent.Task<>() {
+                @Override
+                protected List<JobListing> call() throws Exception {
+                    GoogleSearchService searchService = new GoogleSearchService();
+                    return searchService.searchJobs(currentArea, searchFirmName, "", "");
+                }
+            };
+
+            searchTask.setOnSucceeded(event -> {
+                List<JobListing> jobs = searchTask.getValue();
+                resultsSection.getChildren().clear();
+
+                if (jobs.isEmpty()) {
+                    Label noResultsLabel = new Label("No jobs found for the selected firm");
+                    noResultsLabel.setStyle("-fx-text-fill: white; -fx-font-style: italic;");
+                    resultsSection.getChildren().add(noResultsLabel);
+                } else {
+                    for (JobListing job : jobs) {
+                        VBox jobCard = createJobListingCard(job);
+                        jobCard.setStyle("-fx-background-color: rgba(42, 42, 42, 0.4); -fx-padding: 10; -fx-border-color: #3a3a3a; -fx-border-radius: 5;");
+                        resultsSection.getChildren().add(jobCard);
+                    }
+                }
+            });
+
+            searchTask.setOnFailed(event -> {
+                showAlert("Error", "Failed to search jobs: " + searchTask.getException().getMessage());
+                resultsSection.getChildren().clear();
+            });
+
+            new Thread(searchTask).start();
+        });
+
+        // Add components to main content
+        mainContent.getChildren().addAll(
+            searchSection,
+            addFirmsBox,
+            searchSelectedButton,
+            new Separator(),
+            resultsSection
+        );
+
+        // Add components to split pane
+        splitPane.getItems().addAll(sidebar, mainContent);
+        splitPane.setDividerPositions(0.2);
+
+        jobListingsTab.setContent(splitPane);
+        return jobListingsTab;
     }
 
     public static void main(String[] args) {

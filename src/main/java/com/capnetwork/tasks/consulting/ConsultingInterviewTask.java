@@ -1,11 +1,12 @@
 package com.capnetwork.tasks.consulting;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-public class ConsultingInterviewTask extends Task {
+public class ConsultingInterviewTask extends AbstractTask {
     private String company;
     private String position;
     private String practiceArea;
@@ -14,48 +15,80 @@ public class ConsultingInterviewTask extends Task {
     private List<String> interviewers;
     private List<String> caseTopics; // e.g., "Market Entry", "Profitability", "M&A", "Growth Strategy"
     private String dresscode;
-    private boolean isPresentationRequired;
+    private boolean presentationRequired;
     private String caseFormat; // e.g., "Candidate-led", "Interviewer-led", "Written"
+    private String notes;
 
-    public ConsultingInterviewTask(String title, String description, Date dueDate,
-                                 String company, String position, String practiceArea,
-                                 String interviewType, String location,
-                                 String dresscode, String caseFormat,
-                                 boolean isPresentationRequired,
-                                 TaskPriority priority) {
-        super(title, description, dueDate, priority);
+    public ConsultingInterviewTask(String company, String position, List<String> interviewers, List<String> caseTopics, String notes, LocalDate dueDate, Priority priority) {
+        super(company + " - " + position + " Interview", notes, dueDate, priority);
         this.company = company;
         this.position = position;
-        this.practiceArea = practiceArea;
-        this.interviewType = interviewType;
-        this.location = location;
-        this.dresscode = dresscode;
-        this.caseFormat = caseFormat;
-        this.isPresentationRequired = isPresentationRequired;
-        this.interviewers = new ArrayList<>();
-        this.caseTopics = new ArrayList<>();
+        this.interviewers = new ArrayList<>(interviewers);
+        this.caseTopics = new ArrayList<>(caseTopics);
+        this.notes = notes;
+        this.practiceArea = "";
+        this.interviewType = "";
+        this.location = "";
+        this.dresscode = "";
+        this.caseFormat = "";
+        this.presentationRequired = false;
     }
 
     // Getters
-    public String getCompany() { return company; }
-    public String getPosition() { return position; }
-    public String getPracticeArea() { return practiceArea; }
-    public String getInterviewType() { return interviewType; }
-    public String getLocation() { return location; }
-    public String getDresscode() { return dresscode; }
-    public String getCaseFormat() { return caseFormat; }
-    public boolean getIsPresentationRequired() { return isPresentationRequired; }
-    public List<String> getInterviewers() { return new ArrayList<>(interviewers); }
-    public List<String> getCaseTopics() { return new ArrayList<>(caseTopics); }
+    public String getCompany() {
+        return company;
+    }
+
+    public String getPosition() {
+        return position;
+    }
+
+    public String getPracticeArea() {
+        return practiceArea;
+    }
+
+    public String getInterviewType() {
+        return interviewType;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public String getDresscode() {
+        return dresscode;
+    }
+
+    public String getCaseFormat() {
+        return caseFormat;
+    }
+
+    public boolean isPresentationRequired() {
+        return presentationRequired;
+    }
+
+    public List<String> getInterviewers() {
+        return new ArrayList<>(interviewers);
+    }
+
+    public List<String> getCaseTopics() {
+        return new ArrayList<>(caseTopics);
+    }
+
+    public String getNotes() {
+        return notes;
+    }
 
     // Setters
     public void setCompany(String company) {
         this.company = company;
+        setTitle(company + " - " + position + " Interview");
         updateTimestamp();
     }
 
     public void setPosition(String position) {
         this.position = position;
+        setTitle(company + " - " + position + " Interview");
         updateTimestamp();
     }
 
@@ -84,28 +117,24 @@ public class ConsultingInterviewTask extends Task {
         updateTimestamp();
     }
 
-    public void setIsPresentationRequired(boolean isPresentationRequired) {
-        this.isPresentationRequired = isPresentationRequired;
+    public void setPresentationRequired(boolean presentationRequired) {
+        this.presentationRequired = presentationRequired;
         updateTimestamp();
     }
 
-    public void addInterviewer(String interviewer) {
-        this.interviewers.add(interviewer);
+    public void setInterviewers(List<String> interviewers) {
+        this.interviewers = new ArrayList<>(interviewers);
         updateTimestamp();
     }
 
-    public void removeInterviewer(String interviewer) {
-        this.interviewers.remove(interviewer);
+    public void setCaseTopics(List<String> caseTopics) {
+        this.caseTopics = new ArrayList<>(caseTopics);
         updateTimestamp();
     }
 
-    public void addCaseTopic(String topic) {
-        this.caseTopics.add(topic);
-        updateTimestamp();
-    }
-
-    public void removeCaseTopic(String topic) {
-        this.caseTopics.remove(topic);
+    public void setNotes(String notes) {
+        this.notes = notes;
+        setDescription(notes);
         updateTimestamp();
     }
 

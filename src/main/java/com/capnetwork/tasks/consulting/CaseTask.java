@@ -1,11 +1,12 @@
 package com.capnetwork.tasks.consulting;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-public class CaseTask extends Task {
+public class CaseTask extends AbstractTask {
     private String clientName;
     private String industry;
     private String caseType; // e.g., "Strategy", "Operations", "Digital Transformation"
@@ -15,9 +16,9 @@ public class CaseTask extends Task {
     private List<String> stakeholders;
     private String deliveryFormat; // e.g., "Presentation", "Report", "Workshop"
 
-    public CaseTask(String title, String description, Date dueDate,
+    public CaseTask(String title, String description, LocalDate dueDate,
                    String clientName, String industry, String caseType,
-                   String problemStatement, TaskPriority priority) {
+                   String problemStatement, Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.clientName = clientName;
         this.industry = industry;

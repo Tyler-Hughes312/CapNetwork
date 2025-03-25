@@ -1,18 +1,19 @@
 package com.capnetwork.tasks.banking;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
-import java.util.Date;
+import java.time.LocalDate;
 
-public class ModelingTask extends Task {
+public class ModelingTask extends AbstractTask {
     private String companyName;
     private String modelType; // e.g., "DCF", "LBO", "Comps"
     private String industry;
     private String dealContext;
     private String assumptions;
 
-    public ModelingTask(String title, String description, Date dueDate,
+    public ModelingTask(String title, String description, LocalDate dueDate,
                        String companyName, String modelType, String industry,
-                       String dealContext, TaskPriority priority) {
+                       String dealContext, Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.companyName = companyName;
         this.modelType = modelType;

@@ -1,11 +1,12 @@
 package com.capnetwork.tasks.consulting;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-public class ConsultingApplicationTask extends Task {
+public class ConsultingApplicationTask extends AbstractTask {
     private String company;
     private String position;
     private String practiceArea; // e.g., "Strategy", "Operations", "Digital"
@@ -15,11 +16,11 @@ public class ConsultingApplicationTask extends Task {
     private boolean needsCoverLetter;
     private boolean needsWritingSample;
 
-    public ConsultingApplicationTask(String title, String description, Date dueDate,
+    public ConsultingApplicationTask(String title, String description, LocalDate dueDate,
                                    String company, String position, String practiceArea,
                                    String applicationUrl, String location,
                                    boolean needsCoverLetter, boolean needsWritingSample,
-                                   TaskPriority priority) {
+                                   Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.company = company;
         this.position = position;

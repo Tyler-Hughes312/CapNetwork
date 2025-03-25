@@ -1,9 +1,10 @@
 package com.capnetwork.tasks.banking;
 
+import com.capnetwork.tasks.AbstractTask;
 import com.capnetwork.tasks.Task;
-import java.util.Date;
+import java.time.LocalDate;
 
-public class BankingApplicationTask extends Task {
+public class BankingApplicationTask extends AbstractTask {
     private String company;
     private String position;
     private String division; // e.g., "Investment Banking", "Sales & Trading", "Research"
@@ -12,11 +13,11 @@ public class BankingApplicationTask extends Task {
     private String bankingFocus; // e.g., "M&A", "ECM", "DCM", "Industry Coverage"
     private boolean needsCoverLetter;
 
-    public BankingApplicationTask(String title, String description, Date dueDate,
+    public BankingApplicationTask(String title, String description, LocalDate dueDate,
                                String company, String position, String division,
                                String applicationUrl, String location,
                                String bankingFocus, boolean needsCoverLetter,
-                               TaskPriority priority) {
+                               Task.Priority priority) {
         super(title, description, dueDate, priority);
         this.company = company;
         this.position = position;

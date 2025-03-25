@@ -41,6 +41,19 @@ public class JobListing {
         this.postDate = new Date(); // Current date
     }
 
+    public JobListing(String title, String company, String location, String description, 
+                     String applicationUrl, String deadline, String source) {
+        this.title = title;
+        this.company = company;
+        this.location = location;
+        this.description = description;
+        this.applicationUrl = applicationUrl;
+        this.deadline = deadline;
+        this.source = source;
+        this.division = "Not specified";
+        this.positionType = "Not specified";
+    }
+
     // Getters
     public String getTitle() { return title; }
     public String getCompany() { return company; }
