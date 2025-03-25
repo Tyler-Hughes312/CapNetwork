@@ -15,6 +15,13 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+
+import com.capnetwork.ui.CareerArea;
+
 public class GoogleSearchService {
     private static final String SEARCH_API_ENDPOINT = "https://www.googleapis.com/customsearch/v1";
     private String apiKey;
@@ -50,135 +57,200 @@ public class GoogleSearchService {
         }
     }
     
-    public List<JobListing> searchInternships(Firm firm) throws IOException {
-        String query = URLEncoder.encode(firm.getName() + " internship careers jobs", StandardCharsets.UTF_8);
-        String searchUrl = SEARCH_API_ENDPOINT + 
-                          "?key=" + apiKey + 
-                          "&cx=" + searchEngineId + 
-                          "&q=" + query;
-        
-        URL url = new URL(searchUrl);
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setRequestMethod("GET");
-        
-        List<JobListing> listings = new ArrayList<>();
-        
-        if (conn.getResponseCode() == 200) {
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(conn.getInputStream()))) {
-                StringBuilder response = new StringBuilder();
-                String line;
-                
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
+    public List<JobListing> searchJobs(CareerArea careerArea, String keywords, String location, String experienceLevel) {
+        List<JobListing> jobs = new ArrayList<>();
+        try {
+            // Build search query
+            StringBuilder query = new StringBuilder();
+            
+            // Add firm name if provided in keywords
+            if (keywords != null && !keywords.isEmpty()) {
+                // Get the firm from the registry
+                Firm firm = FirmRegistry.getInstance().getFirmByName(keywords);
+                if (firm != null && firm.getWebsite() != null && !firm.getWebsite().isEmpty()) {
+                    // Use the firm's actual website
+                    String website = firm.getWebsite();
+                    // Remove http:// or https:// if present
+                    website = website.replaceAll("^https?://", "");
+                    // Remove www. if present
+                    website = website.replaceAll("^www\\.", "");
+                    query.append("site:").append(website).append(" ");
+                } else {
+                    // Fallback to general search if no firm found or no website
+                    query.append(keywords).append(" ");
                 }
+            }
+            
+            // Add career area specific terms
+            if (careerArea == CareerArea.INVESTMENT_BANKING) {
+                query.append("careers jobs opportunities investment banking ");
+            } else if (careerArea == CareerArea.CONSULTING) {
+                query.append("careers jobs opportunities management consulting ");
+            }
+            
+            // Add location if provided
+            if (location != null && !location.isEmpty()) {
+                query.append(location).append(" ");
+            }
+            
+            // Add experience level if provided
+            if (experienceLevel != null && !experienceLevel.isEmpty()) {
+                query.append(experienceLevel).append(" ");
+            }
+            
+            // Add job-specific terms
+            query.append("open positions opportunities careers");
+            
+            // Use Google Custom Search API if credentials are available
+            if (apiKey != null && !apiKey.isEmpty() && searchEngineId != null && !searchEngineId.isEmpty()) {
+                String searchUrl = SEARCH_API_ENDPOINT + 
+                                 "?key=" + apiKey + 
+                                 "&cx=" + searchEngineId + 
+                                 "&q=" + URLEncoder.encode(query.toString(), StandardCharsets.UTF_8);
                 
-                JSONObject jsonResponse = new JSONObject(response.toString());
-                JSONArray items = jsonResponse.optJSONArray("items");
+                URL apiUrl = new URL(searchUrl);
+                HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
+                conn.setRequestMethod("GET");
                 
-                if (items != null) {
+                if (conn.getResponseCode() == 200) {
+                    BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)
+                    );
+                    StringBuilder response = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
+                    reader.close();
+                    
+                    // Parse JSON response
+                    JSONObject jsonResponse = new JSONObject(response.toString());
+                    JSONArray items = jsonResponse.getJSONArray("items");
+                    
                     for (int i = 0; i < items.length(); i++) {
                         JSONObject item = items.getJSONObject(i);
                         String title = item.getString("title");
-                        String link = item.getString("link");
-                        String snippet = item.getString("snippet");
+                        String description = item.getString("snippet");
+                        String url = item.getString("link");
                         
-                        // Only add if it looks like a job listing
-                        if (isJobListing(title, snippet)) {
-                            JobListing listing = new JobListing(title, link, snippet);
-                            
-                            // Set additional information
-                            listing.setCompany(firm.getName());
-                            
-                            // Try to extract location from title or snippet
-                            String location = extractLocation(title + " " + snippet);
-                            if (location != null) {
-                                listing.setLocation(location);
-                            } else {
-                                listing.setLocation(firm.getHeadquarters()); // Default to HQ
-                            }
-                            
-                            // Try to extract division from title or snippet
-                            String division = extractDivision(title + " " + snippet, firm);
-                            if (division != null) {
-                                listing.setDivision(division);
-                            }
-                            
-                            // Set position type based on title and snippet
-                            String positionType = extractPositionType(title + " " + snippet);
-                            listing.setPositionType(positionType);
-                            
-                            listings.add(listing);
-                        }
+                        JobListing job = new JobListing(
+                            title,
+                            keywords, // Use the firm name as company
+                            extractLocationFromTitle(title),
+                            description,
+                            url,
+                            null,
+                            "Google Search API"
+                        );
+                        
+                        jobs.add(job);
+                    }
+                }
+            } else {
+                // Fallback to direct Google search
+                String searchUrl = "https://www.google.com/search?q=" + 
+                                 URLEncoder.encode(query.toString(), StandardCharsets.UTF_8);
+                
+                Document doc = Jsoup.connect(searchUrl)
+                                   .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
+                                   .timeout(10000)
+                                   .get();
+                
+                Elements results = doc.select("div.g");
+                for (Element result : results) {
+                    try {
+                        String title = result.select("h3").text();
+                        String company = keywords; // Use the firm name as company
+                        String jobLocation = extractLocationFromTitle(title);
+                        String description = result.select("div.VwiC3b").text();
+                        String url = result.select("a").first().attr("href");
+                        
+                        JobListing job = new JobListing(
+                            title,
+                            company,
+                            jobLocation,
+                            description,
+                            url,
+                            null,
+                            "Google Search"
+                        );
+                        
+                        jobs.add(job);
+                    } catch (Exception e) {
+                        // Skip malformed results
+                        continue;
                     }
                 }
             }
-        } else {
-            throw new IOException("Search request failed with code: " + conn.getResponseCode());
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        
-        return listings;
+        return jobs;
     }
     
-    private String extractLocation(String text) {
-        text = text.toLowerCase();
-        // Common locations in job listings
-        String[] commonLocations = {
-            "new york", "london", "hong kong", "singapore", "tokyo",
-            "san francisco", "chicago", "boston", "los angeles", "washington dc",
-            "frankfurt", "paris", "sydney", "toronto", "dubai"
-        };
-        
-        for (String location : commonLocations) {
-            if (text.contains(location.toLowerCase())) {
-                return location.substring(0, 1).toUpperCase() + location.substring(1);
+    public List<JobListing> searchInternships(Firm firm) {
+        List<JobListing> jobs = new ArrayList<>();
+        try {
+            String query = firm.getName() + " internship jobs careers";
+            String searchUrl = "https://www.google.com/search?q=" + 
+                             URLEncoder.encode(query, StandardCharsets.UTF_8);
+            
+            Document doc = Jsoup.connect(searchUrl)
+                               .userAgent("Mozilla/5.0")
+                               .get();
+            
+            Elements results = doc.select("div.g");
+            for (Element result : results) {
+                try {
+                    String title = result.select("h3").text();
+                    String company = firm.getName();
+                    String location = extractLocationFromTitle(title);
+                    String description = result.select("div.VwiC3b").text();
+                    String url = result.select("a").first().attr("href");
+                    
+                    JobListing job = new JobListing(
+                        title,
+                        company,
+                        location,
+                        description,
+                        url,
+                        null,
+                        "Google Search"
+                    );
+                    
+                    jobs.add(job);
+                } catch (Exception e) {
+                    continue;
+                }
             }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        return null;
+        return jobs;
     }
     
-    private String extractDivision(String text, Firm firm) {
-        text = text.toLowerCase();
-        List<String> divisions = new ArrayList<>();
-        
-        if (firm instanceof Bank) {
-            divisions.addAll(((Bank) firm).getDivisions());
-        } else if (firm instanceof ConsultingFirm) {
-            divisions.addAll(((ConsultingFirm) firm).getPracticeAreas());
+    private String extractCompanyFromTitle(String title) {
+        // Simple extraction - assumes company name is before any special characters
+        int endIndex = title.indexOf(" - ");
+        if (endIndex == -1) {
+            endIndex = title.indexOf(" | ");
         }
-        
-        for (String division : divisions) {
-            if (text.contains(division.toLowerCase())) {
-                return division;
-            }
+        if (endIndex == -1) {
+            endIndex = title.indexOf(" in ");
         }
-        return null;
+        return endIndex == -1 ? title : title.substring(0, endIndex).trim();
     }
     
-    private String extractPositionType(String text) {
-        text = text.toLowerCase();
-        if (text.contains("intern") || text.contains("internship")) {
-            return "Internship";
-        } else if (text.contains("associate")) {
-            return "Associate";
-        } else if (text.contains("analyst")) {
-            return "Analyst";
-        } else if (text.contains("summer")) {
-            return "Summer Program";
-        } else if (text.contains("graduate")) {
-            return "Graduate Program";
-        } else {
-            return "Full-time";
+    private String extractLocationFromTitle(String title) {
+        // Simple extraction - assumes location is after "in" or "at"
+        int startIndex = title.toLowerCase().indexOf(" in ");
+        if (startIndex == -1) {
+            startIndex = title.toLowerCase().indexOf(" at ");
         }
-    }
-    
-    private boolean isJobListing(String title, String snippet) {
-        String combined = (title + " " + snippet).toLowerCase();
-        return combined.contains("job") || 
-               combined.contains("career") || 
-               combined.contains("position") || 
-               combined.contains("internship") || 
-               combined.contains("opportunity");
+        if (startIndex == -1) {
+            return "Location not specified";
+        }
+        return title.substring(startIndex + 5).trim();
     }
     
     public void testConnection() throws IOException {
